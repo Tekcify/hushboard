@@ -7,7 +7,7 @@ How a version gets from `main` to users' machines. For maintainers.
 1. Bump the version and changelog in a pull request, merge it.
 2. Push a tag `vX.Y.Z` (or `vX.Y.Z-beta.N`). The **Release** workflow builds installers for macOS (universal), Windows and Linux, signs the update files, and creates a **draft** GitHub Release with everything attached plus `SHA256SUMS.txt`.
 3. Review the draft: download and try the installers, check the notes.
-4. **Publish** it. The **Update feed** workflow copies its `latest.json` to the rolling `updater` release, and installed copies of Hushboard pick the update up within 6 hours (or straight away via **Check for updates**).
+4. **Publish** it. The **Update feed** workflow copies its files to `cdn.tekcify.com/hushboard` and points the update feed at them, and installed copies of Hushboard pick the update up within 6 hours (or straight away via **Check for updates**).
 
 Drafts are never offered to users. Only publishing changes the update feed.
 
@@ -47,13 +47,34 @@ Install at least the macOS build and lock once before publishing.
 
 ## 4. Publish
 
-Click **Publish release**. Check that the **Update feed** workflow succeeded: the `updater` release's `latest.json` should now show the new version.
+Click **Publish release**. Check that the **Update feed** workflow succeeded: https://cdn.tekcify.com/hushboard/latest.json and the `updater` release's `latest.json` should both show the new version.
+
+## The CDN and the update feed
+
+Downloads are served from Tekcify's CDN (Cloudflare R2). `scripts/publish-cdn.sh <tag>` takes a published release and checks it before uploading anything: every file against `SHA256SUMS.txt`, every signature in `latest.json` against the update key, and the Mac app in the DMG and in `Hushboard_universal.app.tar.gz` for Tekcify's Developer ID and notarization. It runs on a Mac with `minisign` installed (`brew install minisign`). CI builds the Mac app ad-hoc, so replace the DMG and the app archive (re-signed with the update key, and its signature in `latest.json`) with notarized builds before publishing. Then it uploads:
+
+| Path | What |
+| --- | --- |
+| `hushboard/<version>/<file>` | every file of that release, cached for good |
+| `hushboard/Hushboard.dmg`, `Hushboard-x64-setup.exe`, `Hushboard-amd64.AppImage`, `Hushboard-amd64.deb`, `Hushboard.x86_64.rpm`, `SHA256SUMS.txt` | the latest stable release, for the README and install guide (betas leave these alone) |
+| `hushboard/latest.json` | the update feed, uploaded last and only after every file it lists answers on the CDN |
+
+The app reads `https://cdn.tekcify.com/hushboard/latest.json` and falls back to the `updater` release's `latest.json`, which 1.0.0 reads. The script writes the same CDN-pointing feed to both. The signatures in it cover the files themselves, so moving them doesn't change what the app verifies.
+
+The **Update feed** workflow runs the script when a release is published. It needs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` secrets: an R2 API token with **Object Read & Write** on the bucket behind `cdn.tekcify.com`. Without them it points the feed at GitHub as before.
+
+To run it by hand, with the R2 settings in the environment or in a file named by `HUSHBOARD_R2_ENV`:
+
+```bash
+scripts/publish-cdn.sh v0.2.0 --dry-run
+scripts/publish-cdn.sh v0.2.0 --github-feed
+```
 
 ## Homebrew
 
-The cask lives in [tekcify/homebrew-tap](https://github.com/tekcify/homebrew-tap) (`brew install --cask tekcify/tap/hushboard`) and installs the release's `Hushboard_<v>_universal.dmg`. Upload the notarized DMG and its checksum before publishing, because the cask takes the DMG's SHA-256 from `SHA256SUMS.txt`.
+The cask lives in [tekcify/homebrew-tap](https://github.com/tekcify/homebrew-tap) (`brew install --cask tekcify/tap/hushboard`) and installs `https://cdn.tekcify.com/hushboard/<v>/Hushboard_<v>_universal.dmg`. Upload the notarized DMG and its checksum before publishing, because the CDN copy and the cask's SHA-256 come from the release.
 
-When a stable release is published, the **Update feed** workflow's `cask` job sets the cask's version and checksum and pushes to the tap. It needs a `HOMEBREW_TAP_TOKEN` secret: a fine-grained token with **Contents: read and write** on `tekcify/homebrew-tap` only. Without it the job skips, and betas never change the cask. The app updates itself, so the cask has `auto_updates true` and `brew upgrade` leaves installed copies alone.
+When a stable release is published and its files are on the CDN, the **Update feed** workflow's `cask` job sets the cask's version and checksum and pushes to the tap. It needs a `HOMEBREW_TAP_TOKEN` secret: a fine-grained token with **Contents: read and write** on `tekcify/homebrew-tap` only. Without it the job skips, and betas never change the cask. The app updates itself, so the cask has `auto_updates true` and `brew upgrade` leaves installed copies alone.
 
 To update the cask by hand, change `version` and `sha256` in `Casks/hushboard.rb` and run `brew audit --cask --strict --online tekcify/tap/hushboard` before pushing.
 

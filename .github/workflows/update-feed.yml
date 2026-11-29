@@ -1,7 +1,13 @@
-# When a release is published, copy its latest.json to the rolling "updater" release. The app's
-# updater reads https://github.com/tekcify/hushboard/releases/download/updater/latest.json, which
-# works for betas too (GitHub's /releases/latest/ skips pre-releases) and only ever points at
-# releases a maintainer has published, never at a draft.
+# When a release is published, copy its files to cdn.tekcify.com/hushboard and point the update
+# feed at them. The app reads https://cdn.tekcify.com/hushboard/latest.json first and the rolling
+# "updater" release's latest.json second (1.0.0 only knows the second); both list CDN downloads.
+# Only releases a maintainer has published are offered, never a draft. The script refuses a release
+# whose update signatures don't match its files or whose Mac app isn't notarized by Tekcify, so
+# replace the CI-built DMG and app archive with notarized ones before publishing.
+#
+# Secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (an R2 token with
+# Object Read & Write on the bucket behind cdn.tekcify.com). Without them the feed keeps pointing
+# at GitHub, as before.
 name: Update feed
 
 on:
@@ -18,7 +24,7 @@ permissions:
 
 jobs:
   feed:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       REPO: ${{ github.repository }}
@@ -28,19 +34,36 @@ jobs:
         if: env.TAG == 'updater'
         run: echo "Nothing to do for the feed release." && exit 0
 
-      - name: Publish latest.json to the updater release
+      - uses: actions/checkout@v4
         if: env.TAG != 'updater'
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Publish to the CDN and the update feed
+        if: env.TAG != 'updater'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
+          if [[ -n "$R2_ACCESS_KEY_ID" ]]; then
+            brew install minisign
+            scripts/publish-cdn.sh "$TAG" --github-feed
+            exit 0
+          fi
+          echo "::warning::R2 secrets are not set, so $TAG stays on GitHub only."
           gh release download "$TAG" --repo "$REPO" --pattern latest.json
           if ! gh release view updater --repo "$REPO" >/dev/null 2>&1; then
             gh release create updater --repo "$REPO" --prerelease \
               --title "Update feed (used by the app)" \
-              --notes "Holds latest.json for Hushboard's in-app updater. Downloads are on the versioned releases."
+              --notes "Holds latest.json for Hushboard's in-app updater."
           fi
           gh release upload updater latest.json --repo "$REPO" --clobber
           echo "Update feed now points at $TAG:" && cat latest.json
 
   cask:
+    needs: feed
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

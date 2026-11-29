@@ -8,8 +8,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tekcify/hushboard/releases/download/v1.0.0/Hushboard_1.0.0_universal.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/download-macos-dark.svg"><img src="docs/images/download-macos.svg" alt="Download for macOS" height="56"></picture></a>
-  <a href="https://github.com/tekcify/hushboard/releases/download/v1.0.0/Hushboard_1.0.0_x64-setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/download-windows-dark.svg"><img src="docs/images/download-windows.svg" alt="Download for Windows" height="56"></picture></a>
+  <a href="https://cdn.tekcify.com/hushboard/Hushboard.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/download-macos-dark.svg"><img src="docs/images/download-macos.svg" alt="Download for macOS" height="56"></picture></a>
+  <a href="https://cdn.tekcify.com/hushboard/Hushboard-x64-setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/download-windows-dark.svg"><img src="docs/images/download-windows.svg" alt="Download for Windows" height="56"></picture></a>
   <a href="https://github.com/tekcify/hushboard/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/download-linux-dark.svg"><img src="docs/images/download-linux.svg" alt="Download for Linux" height="56"></picture></a>
 </p>
 

@@ -1,6 +1,16 @@
 # Installing Hushboard
 
-Download the file for your system from the [latest release](https://github.com/tekcify/hushboard/releases). Each release lists a `SHA256SUMS.txt` to check your download against.
+Download the file for your system:
+
+| System | Download |
+| --- | --- |
+| macOS 11+ (Apple Silicon and Intel) | [Hushboard.dmg](https://cdn.tekcify.com/hushboard/Hushboard.dmg) |
+| Windows 10 and 11 | [Hushboard-x64-setup.exe](https://cdn.tekcify.com/hushboard/Hushboard-x64-setup.exe) |
+| Any Linux (x86-64) | [Hushboard-amd64.AppImage](https://cdn.tekcify.com/hushboard/Hushboard-amd64.AppImage) |
+| Ubuntu, Debian, Mint, Pop!_OS | [Hushboard-amd64.deb](https://cdn.tekcify.com/hushboard/Hushboard-amd64.deb) |
+| Fedora, openSUSE, RHEL | [Hushboard.x86_64.rpm](https://cdn.tekcify.com/hushboard/Hushboard.x86_64.rpm) |
+
+Check your download against [SHA256SUMS.txt](https://cdn.tekcify.com/hushboard/SHA256SUMS.txt). Every version, betas included, is also on the [releases page](https://github.com/tekcify/hushboard/releases).
 
 > **The macOS app is signed and notarized by Apple.** The Windows installer isn't signed by Microsoft yet, so Windows warns you the first time you run it. The steps below get past that safely. Once Hushboard is installed, it updates itself, and updates are signed by the Hushboard team and checked before installing.
 
