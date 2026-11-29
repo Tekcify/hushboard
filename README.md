@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/cover-minimal.jpg" alt="Hushboard: a little pause, a cleaner keyboard. For macOS, Windows and Linux." width="100%">
+  <a href="https://hushboard.tekcify.com"><img src="docs/images/cover.png" alt="Hushboard: lock your keyboard, then wipe it clean." width="100%"></a>
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  Free and open source (MIT) · <a href="docs/installing.md">Install guide</a> · <a href="CHANGELOG.md">What's new</a>
+  Free and open source (MIT) · <a href="https://hushboard.tekcify.com">Website</a> · <a href="docs/installing.md">Install guide</a> · <a href="CHANGELOG.md">What's new</a>
 </p>
 
 ## How it works
