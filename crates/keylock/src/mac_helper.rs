@@ -1,6 +1,6 @@
 //! The macOS keyboard helper: a small root daemon that seizes keyboards on the app's behalf.
 //!
-//! Modelled on Karabiner-Elements' Core-Service (Unlicense):
+//! How it works:
 //! * The helper is an app bundle, "Hushboard Keyboard Helper.app", signed with the identifier
 //!   `app.hushboard.keyhelper`, so System Settings lists it by name. Release builds ship it
 //!   pre-signed with the Developer ID inside the app (`Contents/Helpers`); other builds sign a
@@ -303,7 +303,7 @@ fn run_daemon() -> i32 {
         return 1;
     }
     // Not allowed yet? Watch for the grant and restart when it lands, so seizing starts from a
-    // clean process (as Karabiner does). launchd's KeepAlive starts us again within a second.
+    // clean process. launchd's KeepAlive starts us again within a second.
     if mac_hid::access() != "granted" {
         std::thread::spawn(|| loop {
             std::thread::sleep(Duration::from_secs(1));
@@ -585,8 +585,8 @@ fn user_side_access() -> Option<String> {
         COUNTER.fetch_add(1, Ordering::Relaxed)
     ));
     let _ = std::fs::remove_file(&path);
-    // Don't use `open -W`: the check exits so fast that `open` loses track of it. Like
-    // Karabiner, launch it and wait (up to 5 s) for the result file instead.
+    // Don't use `open -W`: the check exits so fast that `open` loses track of it. Launch it
+    // and wait (up to 5 s) for the result file instead.
     let launched = std::process::Command::new("/usr/bin/open")
         .args(["-n", "-g", "-a", BUNDLE_PATH, "--args", "--keyhelper-check-access"])
         .arg(&path)
@@ -633,8 +633,8 @@ pub fn status() -> HelperStatus {
 }
 
 /// `thorough` also asks from the user's side when the daemon says "granted". A long-running
-/// root process can keep reporting a grant the user has since switched off (Karabiner restarts
-/// its agent for the same reason), so this is how a revoked permission is noticed.
+/// root process can keep reporting a grant the user has since switched off, so this is how a
+/// revoked permission is noticed.
 pub fn status_with(thorough: bool) -> HelperStatus {
     let Some(mut s) = connect_installed() else { return HelperStatus::Missing };
     let Ok(mut reply) = request(&mut s, json!({ "cmd": "status" })) else { return HelperStatus::Missing };
@@ -656,7 +656,7 @@ pub fn status_with(thorough: bool) -> HelperStatus {
         }
     } else {
         // Before a grant, a root process can get "unknown" even after the user switched it on,
-        // so ask from the user's side (as Karabiner does). If the user has granted it but the
+        // so ask from the user's side. If the user has granted it but the
         // daemon hasn't caught up, restart the daemon so a fresh process picks the grant up.
         if user_side_access().as_deref() != Some("granted") {
             return HelperStatus::NeedsApproval;

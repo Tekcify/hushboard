@@ -67,7 +67,7 @@ What each system asks for, once:
 
 | OS | Method | What you allow once |
 | --- | --- | --- |
-| macOS | Keyboard helper (recommended): a small background service that takes exclusive control of the keyboard hardware through IOKit, like [Karabiner-Elements](https://github.com/pqrs-org/Karabiner-Elements). Unaffected by apps that turn on secure keyboard entry, and can lock the built-in keyboard alone. | Your Mac password to install it, then **Hushboard Keyboard Helper** in System Settings → Privacy & Security → Input Monitoring. |
+| macOS | Keyboard helper (recommended): a small background service that takes exclusive control of the keyboard hardware through IOKit. Unaffected by apps that turn on secure keyboard entry, and can lock the built-in keyboard alone. | Your Mac password to install it, then **Hushboard Keyboard Helper** in System Settings → Privacy & Security → Input Monitoring. |
 | | *Fallback without the helper:* an event tap that drops key events. | Accessibility and Input Monitoring for Hushboard. Stops working while another app holds secure keyboard entry (Hushboard tells you which). |
 | Windows | A low-level keyboard hook (`WH_KEYBOARD_LL`). Locks every keyboard at once. Ctrl + Alt + Del always gets through. | Nothing. |
 | Linux | An exclusive grab (`EVIOCGRAB`) of each chosen keyboard device. Works on X11 and Wayland, and can lock the built-in keyboard alone. | Read access to `/dev/input`: `sudo usermod -aG input $USER`, then log out and in. |
