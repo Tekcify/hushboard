@@ -18,7 +18,3 @@ Hushboard is MIT licensed (see [LICENSE](LICENSE)). It includes or builds on the
 | JetBrains Mono | `@fontsource/jetbrains-mono` | SIL Open Font License 1.1 |
 | Onest | `@fontsource-variable/onest` | SIL Open Font License 1.1 |
 | Tauri and the Rust and npm dependencies in `Cargo.lock` and `package-lock.json` | various | MIT and/or Apache-2.0 (see each package) |
-
-## Design references
-
-- [Karabiner-Elements](https://github.com/pqrs-org/Karabiner-Elements) (Unlicense, public domain): the macOS helper's design (an app bundle with its own identity, asking for Input Monitoring from the user's session, restarting on grant, seizing devices through IOKit) follows its approach. No Karabiner code is copied.
