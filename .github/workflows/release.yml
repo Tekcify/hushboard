@@ -92,7 +92,7 @@ jobs:
           includeUpdaterJson: true
           args: ${{ steps.bundles.outputs.args }}
           releaseBody: |
-            **Beta builds aren't signed by Apple or Microsoft yet**, so your system warns you the first time you open Hushboard. That's expected. Step-by-step instructions: [Installing Hushboard](https://github.com/tekcify/hushboard/blob/main/docs/installing.md).
+            The macOS app is signed and notarized by Apple. The Windows installer isn't signed by Microsoft yet, so Windows warns you the first time you run it. Step-by-step instructions: [Installing Hushboard](https://github.com/tekcify/hushboard/blob/main/docs/installing.md).
 
             | Download | For |
             | --- | --- |
@@ -102,7 +102,7 @@ jobs:
             | `Hushboard_*_amd64.deb` | Ubuntu, Debian, Mint, Pop!_OS |
             | `Hushboard-*.x86_64.rpm` | Fedora, openSUSE, RHEL (stable releases only; on a beta, use the AppImage) |
 
-            Check your download against `SHA256SUMS.txt`. Once installed, Hushboard updates itself.
+            The same files are on https://cdn.tekcify.com/hushboard/. Check your download against `SHA256SUMS.txt`. Once installed, Hushboard updates itself.
 
             See the [changelog](https://github.com/tekcify/hushboard/blob/main/CHANGELOG.md) for what's new.
 

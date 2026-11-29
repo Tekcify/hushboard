@@ -1,0 +1,58 @@
+# CI builds the macOS app ad-hoc. After the notarized Hushboard_universal.app.tar.gz from
+# scripts/build-macos-signed.sh replaces it on the draft release, this signs it with the update
+# key, puts the new signature in latest.json and refreshes SHA256SUMS.txt (docs/releasing.md).
+name: Sign Mac update
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Draft release whose Mac app archive was replaced (e.g. v1.1.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ github.event.inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Sign the app archive and update the release
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          mkdir assets && cd assets
+          gh release download "$TAG" --repo "$REPO" --pattern '*'
+          archive=Hushboard_universal.app.tar.gz
+          [[ -f "$archive" && -f latest.json ]] || { echo "$TAG has no $archive or latest.json."; exit 1; }
+          rm -f "$archive.sig"
+          npx tauri signer sign --app-version "${TAG#v}" "$archive"
+          python3 - "$archive.sig" <<'PY'
+          import json, sys
+          signature = open(sys.argv[1]).read().strip()
+          manifest = json.load(open("latest.json"))
+          targets = [t for t in manifest["platforms"] if t.startswith("darwin-")]
+          if not targets:
+              sys.exit("latest.json has no macOS entries")
+          for target in targets:
+              manifest["platforms"][target]["signature"] = signature
+          json.dump(manifest, open("latest.json", "w"), indent=2)
+          print("Signed", ", ".join(targets))
+          PY
+          rm -f SHA256SUMS.txt
+          sha256sum -- * > SHA256SUMS.txt
+          gh release upload "$TAG" "$archive.sig" latest.json SHA256SUMS.txt --repo "$REPO" --clobber

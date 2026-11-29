@@ -43,6 +43,19 @@ Under Releases you'll find the draft "Hushboard v0.2.0-beta.1" with:
 | `latest.json` | update manifest |
 | `SHA256SUMS.txt` | checksums of all of the above |
 
+Then swap in the notarized Mac build, because CI builds the Mac app ad-hoc:
+
+```bash
+git switch --detach v0.2.0
+HUSHBOARD_NOTARY_PROFILE=hushboard ./scripts/build-macos-signed.sh
+cd target/universal-apple-darwin/release/bundle
+cp macos/Hushboard.app.tar.gz /tmp/Hushboard_universal.app.tar.gz
+gh release upload v0.2.0 dmg/Hushboard_0.2.0_universal.dmg /tmp/Hushboard_universal.app.tar.gz --clobber
+gh workflow run sign-mac-update.yml -f tag=v0.2.0
+```
+
+**Sign Mac update** signs the new app archive with the update key, puts its signature in `latest.json` and refreshes `SHA256SUMS.txt`. `scripts/publish-cdn.sh v0.2.0 --dir <downloaded draft> --dry-run` then checks the whole draft the way publishing will.
+
 Install at least the macOS build and lock once before publishing.
 
 ## 4. Publish

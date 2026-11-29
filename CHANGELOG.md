@@ -4,6 +4,8 @@ All notable changes to Hushboard are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-29
+
 ### Added
 
 - A welcome tour on first launch: the three ways out, setting up the keyboard lock, your defaults, and where to find Hushboard. It is also in the tray menu as "Welcome tour".

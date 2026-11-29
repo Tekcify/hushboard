@@ -45,6 +45,11 @@ if [[ -n "$PROFILE" ]]; then
   xcrun stapler staple "$app"
   spctl --assess --type execute --verbose=2 "$app"
   spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
+  if [[ "$updater" == false ]]; then
+    archive="$app.tar.gz"
+    COPYFILE_DISABLE=1 tar -czf "$archive" -C "$(dirname "$app")" "$(basename "$app")"
+    echo "Update archive: $archive (upload it to the draft as Hushboard_universal.app.tar.gz, then run Sign Mac update)"
+  fi
 else
   echo "HUSHBOARD_NOTARY_PROFILE is not set, so the build is signed but not notarized."
 fi
