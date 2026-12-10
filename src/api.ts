@@ -154,11 +154,27 @@ const sim = (() => {
 
   // Simulated swallowed keys: real key presses in the overlay page.
   if (typeof window !== "undefined") {
+    const SIM_LABELS: Record<string, string> = {
+      " ": "space",
+      Enter: "return",
+      Backspace: "⌫",
+      Tab: "tab",
+      Escape: "esc",
+      Shift: "shift",
+      Control: "ctrl",
+      Alt: "alt",
+      Meta:
+        typeof location !== "undefined" && (new URLSearchParams(location.search).get("platform") ?? "macos") === "macos"
+          ? "⌘"
+          : "⊞",
+    };
     window.addEventListener("keydown", (e) => {
       if (state.phase !== "locked") return;
       e.preventDefault();
       if (e.ctrlKey && e.altKey && e.code === "KeyU") return channel?.postMessage({ type: "unlock" }), stop();
-      const label = e.key === " " ? "space" : e.key === "Enter" ? "⏎" : e.key.length === 1 ? e.key.toUpperCase() : "·";
+      const label = SIM_LABELS[e.key] ?? (e.key.length === 1 ? e.key.toUpperCase() : "·");
+      state = { ...state, keysIgnored: state.keysIgnored + 1 };
+      if (state.totalMs == null) listeners.forEach((l) => l(state));
       keyListeners.forEach((l) => l(label));
     });
   }

@@ -22,11 +22,11 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 }
 .hb-glass { flex: none; overflow: visible; }
 :is(.app__brand, .hb-perm--granted .hb-perm__icon, .hb-pill--locked,
-    .island__seal, .island__ring-icon, .hb-key--swallowed) {
+    .island__seal, .island__ring-icon, .hb-key--swallowed, .hb-overlay__hold) {
   --nc-gradient-1-color-1: var(--glass-clay-1);
   --nc-gradient-1-color-2: var(--glass-clay-2);
 }
-:is(.hb-perm--blocked .hb-perm__icon, .app__error, .hb-pill--error) {
+:is(.hb-perm--blocked .hb-perm__icon, .app__error, .hb-pill--error, .hb-overlay__error-icon) {
   --nc-gradient-1-color-1: var(--glass-danger-1);
   --nc-gradient-1-color-2: var(--glass-danger-2);
 }
@@ -120,7 +120,6 @@ code { font-family: var(--font-mono); font-size: 0.92em; }
 
 .hb-key { animation: none; }
 .hb-key--fresh { animation: hb-key-in var(--motion-slow) ease-out; }
-.hb-overlay__keys .hb-key--fresh { animation: hb-fade-in var(--motion-fast) ease-out; }
 @keyframes hb-key-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(2px); } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -429,12 +428,11 @@ html[data-platform="linux"] .island__title { font-size: 22px; line-height: 28px;
 .island[data-state="arming"] .island__arming,
 .island[data-state="locked"] .island__locked,
 .island[data-state="done"] .island__done { animation: hb-island-in 340ms var(--ease-out) both; }
-.hb-overlay { animation: hb-fade-in var(--motion-slow) ease-out both; }
 
 @media (prefers-reduced-motion: reduce) {
   .hb-pill--locked::before, .hb-pill--arming::before { animation: none; }
   .app__footer[data-swap] > *, .app__body :is(.hb-perm, .app__error), .app__toast:not([hidden]),
-  .island[data-state] > *, .hb-overlay { animation: none; }
+  .island[data-state] > * { animation: none; }
   .hb-switch::after { transition: none; }
 }
 

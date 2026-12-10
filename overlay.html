@@ -6,23 +6,71 @@
     <title>Hushboard: keyboard locked</title>
   </head>
   <body>
-    <main class="hb-overlay">
-      <div class="hb-overlay__center">
-        <p class="hb-overlay__status" aria-live="polite">Keyboard locked</p>
+    <main class="hb-overlay" id="overlay" data-ready="false">
+      <div class="hb-overlay__suds" id="suds-trail" aria-hidden="true"></div>
 
-        <div class="hb-overlay__timer" id="countdown" role="timer" aria-label="Time left">
-          <span class="hb-overlay__time" id="time">–:––</span>
+      <header class="hb-overlay__top">
+        <button class="hb-overlay__theme" id="theme-toggle" type="button" aria-pressed="false">
+          <span class="hb-overlay__theme-icon" id="theme-icon"></span>
+          <span id="theme-label">Dark screen</span>
+        </button>
+      </header>
+
+      <div class="hb-overlay__center">
+        <p class="hb-overlay__status" id="status" aria-live="polite">
+          <span id="status-label">Keyboard locked</span>
+        </p>
+        <p class="hb-overlay__reassure" id="reassure">
+          Key presses are ignored · Your mouse and trackpad still work
+        </p>
+
+        <div class="hb-overlay__arming" id="arming" hidden>
+          <span class="hb-overlay__arming-title">Locking soon…</span>
+          <span class="hb-overlay__arming-count" id="arming-count">3 s</span>
+        </div>
+
+        <div class="hb-overlay__timer" id="countdown" role="timer" aria-label="Time left" hidden>
+          <span class="hb-overlay__time" id="time"></span>
           <span class="hb-overlay__bar" aria-hidden="true"><span id="bar"></span></span>
         </div>
-        <p class="hb-overlay__forever" id="forever" hidden>Unlock when you're done</p>
 
-        <div class="hb-keys hb-overlay__keys" id="keys" aria-label="Last keys ignored"></div>
+        <div class="hb-overlay__forever-wrap" id="forever" hidden>
+          <p class="hb-overlay__forever">Unlock when you're done</p>
+          <p class="hb-overlay__forever-count" id="forever-count" hidden></p>
+        </div>
+
+        <div class="hb-overlay__error" id="overlay-error" role="alert" hidden>
+          <span class="hb-overlay__error-icon" id="error-icon"></span>
+          <div class="hb-overlay__error-body">
+            <p class="hb-overlay__error-text" id="error-text">Couldn't check lock status.</p>
+            <div class="hb-row hb-overlay__error-actions">
+              <button class="hb-btn hb-btn--secondary" id="retry-btn" type="button">Retry</button>
+              <button class="hb-btn hb-btn--danger" id="force-unlock-btn" type="button">Force unlock</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="hb-overlay__play" id="play" hidden aria-label="Ignored key activity">
+          <div class="hb-overlay__bubbles" id="bubbles" aria-hidden="true"></div>
+          <div class="hb-overlay__map-wrap" id="wipe-map-wrap" aria-hidden="true">
+            <div class="hb-wipe-map" id="wipe-map"></div>
+            <p class="hb-wipe-map__meta" id="wipe-count">0 / 30 keys wiped</p>
+          </div>
+          <p class="hb-overlay__sr-only" id="map-live" aria-live="polite"></p>
+          <p class="hb-overlay__caption" id="strip-caption" aria-live="polite">
+            Wipe freely. Ignored keys show up here.
+          </p>
+        </section>
       </div>
 
       <div class="hb-overlay__exit">
         <button class="hb-hold hb-overlay__hold" id="hold" type="button" aria-describedby="hold-hint">
+          <span class="hb-hold__icon" id="hold-icon"></span>
           <span id="hold-label">Hold to unlock</span>
         </button>
+        <p class="hb-overlay__feedback" id="hold-feedback" aria-live="polite" data-visible="false">
+          Hold for 1.5 s to unlock
+        </p>
         <p class="hb-overlay__hint" id="hold-hint">
           <span>or press</span>
           <span class="hb-kbd" id="escape-keys"></span>
