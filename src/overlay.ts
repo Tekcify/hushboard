@@ -1,5 +1,5 @@
 import "./styles";
-import { api, escapeKeys, formatClock, inTauri, type LockState } from "./api";
+import { api, formatClock, inTauri, type LockState } from "./api";
 import { wireHold } from "./hold";
 import { icon } from "./icons";
 import { loadSettings } from "./settings";
@@ -19,8 +19,6 @@ const BURST_LIMIT = 4;
 const HELD_DEBOUNCE_MS = 150;
 const STUCK_KEY_MS = 5000;
 const STUCK_GAP_MS = 450;
-const MICROCOPY_COOLDOWN_MS = 6000;
-const MICROCOPY_POP_GUARD_MS = 1500;
 const MAP_SR_THROTTLE_MS = 5000;
 const TRAIL_THROTTLE_MS = 45;
 const TRAIL_TYPING_PAUSE_MS = 600;
@@ -66,7 +64,7 @@ osDarkQuery.addEventListener("change", () => {
 syncThemeButton();
 
 // ---------- Motion Budget (max 2 decorative effects at once) ----------
-type DecorativeKind = "bubble" | "tile" | "trail" | "microcopy";
+type DecorativeKind = "bubble" | "tile" | "trail";
 let activeDecorative = 0;
 
 function acquireDecorative(_kind: DecorativeKind, durationMs: number): boolean {
@@ -159,9 +157,6 @@ let mapBuilt = false;
 let mapCompletePlayed = false;
 let lastAnnounced = 0;
 let lastMapSrAt = 0;
-let lastMicrocopyAt = 0;
-let lastBubblePopAt = 0;
-let currentMicrocopy = "Wipe freely. Ignored keys show up here.";
 let lastSwallowedAt = 0;
 let lastKeyCount = 0;
 let inCaution = false;
@@ -200,65 +195,13 @@ function initWipeMap(platform: string) {
 
 function updateWipeCounter() {
   const n = wipedTiles.size;
-  $("wipe-count").textContent = `${n} / ${totalMapTiles} keys wiped`;
+  const ratio = totalMapTiles > 0 ? Math.min(1, n / totalMapTiles) : 0;
+  $("wipe-stage").style.setProperty("--wipe-progress", ratio.toFixed(3));
   const now = Date.now();
   if (n > 0 && now - lastMapSrAt >= MAP_SR_THROTTLE_MS) {
     lastMapSrAt = now;
     $("map-live").textContent = `${n} of ${totalMapTiles} keys wiped`;
   }
-}
-
-// ---------- Microcopy ----------
-let microcopyTimer: number | undefined;
-function setMicrocopy(next: string, force = false) {
-  if (next === currentMicrocopy) return;
-  const now = Date.now();
-  if (!force) {
-    if (now - lastMicrocopyAt < MICROCOPY_COOLDOWN_MS) return;
-    if (now - lastBubblePopAt < MICROCOPY_POP_GUARD_MS) return;
-  }
-  currentMicrocopy = next;
-  lastMicrocopyAt = now;
-  const el = $("strip-caption");
-  const animate = acquireDecorative("microcopy", timingMs("motion-medium"));
-  if (!animate) {
-    el.textContent = next;
-    return;
-  }
-  el.dataset.swapping = "true";
-  window.clearTimeout(microcopyTimer);
-  microcopyTimer = window.setTimeout(() => {
-    el.textContent = next;
-    el.dataset.swapping = "false";
-  }, timingMs("motion-medium") / 2);
-}
-
-function pickMicrocopy(stuckMessage: string | null) {
-  if (stuckMessage) {
-    setMicrocopy(stuckMessage, true);
-    return;
-  }
-  if (inCaution) {
-    setMicrocopy("Almost done. Unlocking soon.");
-    return;
-  }
-  if (wipedTiles.size >= totalMapTiles && totalMapTiles > 0) {
-    setMicrocopy("Squeaky clean.");
-    return;
-  }
-  if (wipedTiles.size >= Math.ceil(totalMapTiles / 2)) {
-    setMicrocopy("Halfway. Corners next.");
-    return;
-  }
-  if (lastKeyCount >= 10) {
-    setMicrocopy("Nice. Don't forget under the spacebar.");
-    return;
-  }
-  if (lastKeyCount >= 1) {
-    setMicrocopy("Got it. That one's ignored.");
-    return;
-  }
-  setMicrocopy("Wipe freely. Ignored keys show up here.");
 }
 
 // ---------- Bubble Pop + Key Handling ----------
@@ -275,7 +218,6 @@ let stuckActive = false;
 function removeBubble(bubble: HTMLElement) {
   if (!bubble.isConnected || bubble.dataset.popping === "true") return;
   bubble.dataset.popping = "true";
-  lastBubblePopAt = Date.now();
   if (reducedMotion.matches) {
     bubble.remove();
     return;
@@ -328,7 +270,6 @@ function scheduleBubbleClear() {
     for (const child of Array.from(bubblesEl.children) as HTMLElement[]) {
       removeBubble(child);
     }
-    if (!stuckActive) pickMicrocopy(null);
   }, BUBBLE_IDLE_MS);
 }
 
@@ -346,15 +287,19 @@ function lightMapTile(tileId: string) {
 
   if (acquireDecorative("tile", timingMs("motion-reset"))) {
     tile.dataset.pressing = "true";
+    const stage = $("wipe-stage");
+    stage.dataset.pulse = "true";
     window.setTimeout(() => {
       tile.dataset.pressing = "false";
     }, timingMs("motion-reset"));
+    window.setTimeout(() => {
+      stage.dataset.pulse = "false";
+    }, timingMs("motion-stage"));
   }
 
   if (!mapCompletePlayed && wipedTiles.size >= totalMapTiles && totalMapTiles > 0) {
     mapCompletePlayed = true;
     $("wipe-map").dataset.complete = "true";
-    setMicrocopy("Squeaky clean.", true);
   }
 }
 
@@ -383,7 +328,6 @@ function onKeySwallowed(rawLabel: string) {
     stuckLastAt = now;
     if (!stuckActive && now - stuckSince >= STUCK_KEY_MS) {
       stuckActive = true;
-      pickMicrocopy("A key seems stuck. That's fine, it's ignored.");
     }
   } else {
     stuckKey = rawLabel;
@@ -418,7 +362,6 @@ function onKeySwallowed(rawLabel: string) {
     spawnBubble(display, tileId, isModifier);
   }
 
-  pickMicrocopy(null);
 }
 
 // ---------- Suds Trail ----------
@@ -488,7 +431,6 @@ function renderState(s: LockState) {
     $("countdown").hidden = true;
     $("forever").hidden = true;
     $("play").hidden = true;
-    $("status-label").textContent = "Locking soon…";
     const secs = Math.max(1, Math.ceil((s.armingMsLeft ?? 0) / 1000));
     $("arming-count").textContent = `${secs} s`;
     return;
@@ -508,8 +450,7 @@ function renderState(s: LockState) {
 
   if (!timed) {
     inCaution = false;
-    $("status").classList.remove("hb-overlay__status--caution");
-    $("status-label").textContent = "Keyboard locked";
+    $("overlay").dataset.caution = "false";
     const fc = $("forever-count");
     fc.hidden = lastKeyCount === 0;
     if (lastKeyCount > 0) {
@@ -520,14 +461,11 @@ function renderState(s: LockState) {
 
   const left = s.remainingMs!;
   inCaution = left <= CAUTION_MS;
+  $("overlay").dataset.caution = String(inCaution);
   $("countdown").classList.toggle("hb-overlay__timer--caution", inCaution);
-  $("status").classList.toggle("hb-overlay__status--caution", inCaution);
-  $("status-label").textContent = inCaution ? "Unlocking soon" : "Keyboard locked";
 
   $("time").textContent = formatClock(left);
   $("bar").style.transform = `scaleX(${Math.max(0, Math.min(1, left / s.totalMs!))})`;
-
-  if (inCaution) pickMicrocopy(null);
 
   // Screen readers: every 10 s, every second in the caution window.
   const step = inCaution ? 1000 : 10_000;
@@ -591,7 +529,7 @@ async function boot() {
     if (bootFailed) clearError();
 
     isPrimary = primary;
-    $("escape-keys").innerHTML = escapeKeys(p.platform).map((k) => `<kbd>${k}</kbd>`).join("");
+    $("overlay").dataset.primary = String(isPrimary);
     if (isPrimary) initWipeMap(p.platform);
 
     renderState(initialState);
