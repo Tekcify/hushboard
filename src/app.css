@@ -537,9 +537,9 @@ html[data-shell="panel"] .hb-btn--attention:hover { background: color-mix(in srg
   border-radius: 21px 21px 16px 16px;
   box-shadow:
     0 1px 0 color-mix(in srgb, white 48%, transparent) inset,
-    0 3px 0 color-mix(in srgb, var(--ink) 13%, transparent),
-    0 11px 0 color-mix(in srgb, var(--ink) 9%, transparent),
-    0 24px 28px color-mix(in srgb, var(--ink) 18%, transparent);
+    0 2px 0 color-mix(in srgb, var(--ink) 8%, transparent),
+    0 6px 0 color-mix(in srgb, var(--ink) 5%, transparent),
+    0 10px 14px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .hb-wipe-map::before {
@@ -552,7 +552,7 @@ html[data-shell="panel"] .hb-btn--attention:hover { background: color-mix(in srg
   height: 25px;
   border-radius: 0 0 16px 16px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--surface-sunken) 88%, var(--ink)), var(--surface-sunken));
-  box-shadow: 0 10px 16px color-mix(in srgb, var(--ink) 18%, transparent);
+  box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 7%, transparent);
   transform: translateZ(-5px);
 }
 
@@ -575,8 +575,8 @@ html[data-shell="panel"] .hb-btn--attention:hover { background: color-mix(in srg
   border-color: color-mix(in srgb, var(--key-edge) 72%, var(--surface-sunken));
   background: linear-gradient(145deg, color-mix(in srgb, var(--key-face) 98%, white), var(--key-face) 58%, color-mix(in srgb, var(--key-face) 82%, var(--key-edge)));
   box-shadow:
-    0 3px 0 color-mix(in srgb, var(--key-edge) 76%, var(--surface-sunken)),
-    0 5px 8px color-mix(in srgb, var(--ink) 19%, transparent),
+    0 2px 0 color-mix(in srgb, var(--key-edge) 72%, var(--surface-sunken)),
+    0 2px 4px color-mix(in srgb, var(--ink) 9%, transparent),
     0 1px 0 color-mix(in srgb, white 62%, transparent) inset;
   font-size: 10px;
   transform: translateZ(8px);
@@ -589,14 +589,14 @@ html[data-shell="panel"] .hb-btn--attention:hover { background: color-mix(in srg
   background: linear-gradient(145deg, color-mix(in srgb, var(--suds) 94%, white), var(--suds) 66%, color-mix(in srgb, var(--suds) 78%, var(--seal)));
   border-color: var(--seal);
   box-shadow:
-    0 3px 0 color-mix(in srgb, var(--seal) 64%, var(--key-edge)),
-    0 5px 8px color-mix(in srgb, var(--seal) 20%, transparent),
+    0 2px 0 color-mix(in srgb, var(--seal) 56%, var(--key-edge)),
+    0 2px 4px color-mix(in srgb, var(--ink) 8%, transparent),
     0 1px 0 color-mix(in srgb, white 58%, transparent) inset;
 }
 
 .hb-wipe-map__tile[data-pressing="true"] {
   transform: translateZ(3px) translateY(3px);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--key-edge) 72%, var(--surface-sunken)), 0 2px 4px color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--key-edge) 72%, var(--surface-sunken)), 0 1px 2px color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
 @media (max-width: 560px) {
