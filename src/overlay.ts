@@ -1,7 +1,7 @@
 import "./styles";
 import { api, formatClock, inTauri, type LockState } from "./api";
 import { wireHold } from "./hold";
-import { icon } from "./icons";
+import { icon, themeDarkSceneSvg, themeLightSceneSvg, themeMoonFaceSvg, themeSunFaceSvg } from "./icons";
 import { loadSettings } from "./settings";
 import { timingMs } from "./tokens";
 
@@ -22,22 +22,37 @@ const STUCK_GAP_MS = 450;
 const MAP_SR_THROTTLE_MS = 5000;
 const TRAIL_THROTTLE_MS = 45;
 const TRAIL_TYPING_PAUSE_MS = 600;
+const STACK_SETTLE_MS = timingMs("motion-stack-settle");
 const MAX_TRAIL_DOTS = 12;
 const EARLY_RELEASE_MIN_MS = 40;
 const EARLY_FEEDBACK_HOLD_MS = 1200;
+const THEME_PRESS_MS = timingMs("motion-toggle-press");
+const THEME_SWEEP_MS = timingMs("motion-toggle-sweep");
+const THEME_TYPING_PAUSE_MS = 1200;
 const MAX_DECORATIVE_ACTIVE = 2;
 
 const settings = loadSettings();
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // ---------- Icons ----------
-$("theme-icon").innerHTML = icon("moon-02");
+$("theme-scene-light").innerHTML = themeLightSceneSvg();
+$("theme-scene-dark").innerHTML = themeDarkSceneSvg();
+$("theme-sun").innerHTML = themeSunFaceSvg();
+$("theme-moon").innerHTML = themeMoonFaceSvg();
 $("hold-icon").innerHTML = icon("square-unlock-02");
 $("error-icon").innerHTML = icon("alert-02");
 
 // ---------- Theme Toggle (session-local for smudge inspection) ----------
 const root = document.documentElement;
 const osDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+const themeToggle = $("theme-toggle") as HTMLButtonElement;
+const themeKnobPress = $("theme-knob-press");
+
+let themeSweepActive = false;
+let themeTypingPaused = false;
+let themeSweepTimer: number | undefined;
+let themePressTimer: number | undefined;
+let themeTypingTimer: number | undefined;
 
 function activeTheme(): "light" | "dark" {
   const explicit = root.dataset.theme;
@@ -45,34 +60,102 @@ function activeTheme(): "light" | "dark" {
   return osDarkQuery.matches ? "dark" : "light";
 }
 
-function syncThemeButton() {
-  const dark = activeTheme() === "dark";
-  const btn = $("theme-toggle") as HTMLButtonElement;
-  btn.setAttribute("aria-pressed", String(dark));
-  $("theme-label").textContent = dark ? "Light screen" : "Dark screen";
+// ---------- Motion Budget (max 2 decorative effects at once) ----------
+type DecorativeKind = "bubble" | "tile" | "trail" | "sweep";
+let activeDecorative = 0;
+
+function syncThemeTwinkle() {
+  const shouldPause =
+    activeTheme() !== "dark" ||
+    reducedMotion.matches ||
+    themeSweepActive ||
+    themeTypingPaused ||
+    activeDecorative >= MAX_DECORATIVE_ACTIVE;
+  if (shouldPause) {
+    themeToggle.dataset.twinkle = "paused";
+  } else {
+    delete themeToggle.dataset.twinkle;
+  }
 }
 
-$("theme-toggle").addEventListener("click", () => {
+function clearThemeSweep() {
+  window.clearTimeout(themeSweepTimer);
+  themeSweepTimer = undefined;
+  themeSweepActive = false;
+  delete themeToggle.dataset.sweep;
+  syncThemeTwinkle();
+}
+
+function triggerThemeSweep() {
+  clearThemeSweep();
+  if (reducedMotion.matches || !acquireDecorative("sweep", THEME_SWEEP_MS)) {
+    syncThemeTwinkle();
+    return;
+  }
+  themeSweepActive = true;
+  themeToggle.dataset.sweep = "true";
+  syncThemeTwinkle();
+  themeSweepTimer = window.setTimeout(() => {
+    clearThemeSweep();
+  }, THEME_SWEEP_MS);
+}
+
+function pauseThemeTwinkleForTyping() {
+  themeTypingPaused = true;
+  syncThemeTwinkle();
+  window.clearTimeout(themeTypingTimer);
+  themeTypingTimer = window.setTimeout(() => {
+    themeTypingPaused = false;
+    syncThemeTwinkle();
+  }, THEME_TYPING_PAUSE_MS);
+}
+
+function syncThemeButton() {
+  const dark = activeTheme() === "dark";
+  themeToggle.setAttribute("aria-checked", String(dark));
+  syncThemeTwinkle();
+}
+
+themeToggle.addEventListener("pointerdown", () => {
+  if (reducedMotion.matches) return;
+  themeKnobPress.dataset.pressing = "true";
+  window.clearTimeout(themePressTimer);
+  themePressTimer = window.setTimeout(() => {
+    delete themeKnobPress.dataset.pressing;
+  }, THEME_PRESS_MS);
+});
+
+themeToggle.addEventListener("click", () => {
   root.classList.add("hb-overlay-theme-fade");
   const next = activeTheme() === "dark" ? "light" : "dark";
-  root.dataset.theme = next;
+  const osTheme = osDarkQuery.matches ? "dark" : "light";
+  if (next === osTheme) {
+    delete root.dataset.theme;
+  } else {
+    root.dataset.theme = next;
+  }
   syncThemeButton();
+  if (next === "dark" && !reducedMotion.matches) {
+    triggerThemeSweep();
+  } else {
+    clearThemeSweep();
+  }
 });
+
 osDarkQuery.addEventListener("change", () => {
   if (!root.dataset.theme) syncThemeButton();
 });
+reducedMotion.addEventListener("change", syncThemeTwinkle);
 syncThemeButton();
-
-// ---------- Motion Budget (max 2 decorative effects at once) ----------
-type DecorativeKind = "bubble" | "tile" | "trail";
-let activeDecorative = 0;
 
 function acquireDecorative(_kind: DecorativeKind, durationMs: number): boolean {
   if (reducedMotion.matches) return false;
   if (activeDecorative >= MAX_DECORATIVE_ACTIVE) return false;
   activeDecorative += 1;
+  syncThemeTwinkle();
   window.setTimeout(() => {
     activeDecorative = Math.max(0, activeDecorative - 1);
+    syncThemeTwinkle();
   }, durationMs);
   return true;
 }
@@ -162,6 +245,206 @@ let lastKeyCount = 0;
 let inCaution = false;
 let unlocking = false;
 let bootFailed = false;
+
+type ProgressMode = "timed" | "never";
+const progressEl = $("progress");
+const progressFrameEl = $("progress-frame");
+const progressSlotsEl = $("progress-slots");
+const progressIncomingEl = $("progress-incoming");
+const compactProgressQuery = window.matchMedia("(max-width: 319px)");
+let progressSlotCount = 0;
+let progressBlocks: HTMLElement[] = [];
+let progressSlots: HTMLElement[] = [];
+let progressMode: ProgressMode | null = null;
+let progressTotalMs: number | null = null;
+let progressLastLeft: number | null = null;
+let incomingTilt = 0;
+let lastTiltAt = 0;
+
+function ensureProgressSlots() {
+  const nextCount = compactProgressQuery.matches ? 6 : 10;
+  if (progressSlotCount === nextCount && progressBlocks.length === nextCount) return;
+
+  progressSlotCount = nextCount;
+  progressBlocks = [];
+  progressSlots = [];
+  progressSlotsEl.replaceChildren();
+  progressSlotsEl.style.setProperty("--progress-slot-count", String(nextCount));
+
+  for (let i = 0; i < nextCount; i += 1) {
+    const slot = document.createElement("span");
+    slot.className = "hb-progress-stack__slot";
+    slot.dataset.index = String(i);
+    const block = document.createElement("span");
+    block.className = "hb-key hb-progress-stack__block";
+    block.dataset.filled = "false";
+    block.setAttribute("aria-hidden", "true");
+    slot.append(block);
+    progressSlotsEl.append(slot);
+    progressSlots.push(slot);
+    progressBlocks.push(block);
+  }
+}
+
+function resetProgressBlocks(filled = false) {
+  progressBlocks.forEach((block) => {
+    block.dataset.filled = filled ? "true" : "false";
+    block.dataset.settling = "false";
+    block.dataset.ripple = "false";
+    block.style.removeProperty("--stack-ripple-delay");
+    block.style.removeProperty("transform");
+    block.style.removeProperty("opacity");
+  });
+  progressSlots.forEach((slot) => {
+    if (filled) slot.dataset.filled = "true";
+    else slot.removeAttribute("data-filled");
+  });
+}
+
+function fillProgressBlock(logicalIndex: number, settle: boolean) {
+  const physicalIndex = progressSlotCount - 1 - logicalIndex;
+  const block = progressBlocks[physicalIndex];
+  const slot = progressSlots[physicalIndex];
+  if (!block || !slot || block.dataset.filled === "true") return;
+
+  block.dataset.filled = "true";
+  slot.dataset.filled = "true";
+  block.style.removeProperty("transform");
+  block.style.removeProperty("opacity");
+  if (settle && !reducedMotion.matches) {
+    block.dataset.settling = "true";
+    window.setTimeout(() => {
+      block.dataset.settling = "false";
+    }, STACK_SETTLE_MS);
+  }
+}
+
+function fillProgressBlocks(count: number, settleLast = false) {
+  for (let i = 0; i < progressSlotCount; i += 1) {
+    if (i < count) {
+      fillProgressBlock(i, settleLast && i === count - 1);
+    } else {
+      const physicalIndex = progressSlotCount - 1 - i;
+      const block = progressBlocks[physicalIndex];
+      const slot = progressSlots[physicalIndex];
+      if (block && slot) {
+        block.dataset.filled = "false";
+        block.dataset.settling = "false";
+        block.dataset.ripple = "false";
+        block.style.removeProperty("transform");
+        block.style.removeProperty("opacity");
+        slot.removeAttribute("data-filled");
+      }
+    }
+  }
+}
+
+function renderTimedExit(left: number, totalMs: number) {
+  const ratio = totalMs > 0 ? Math.max(0, Math.min(1, left / totalMs)) : 0;
+  $("bar").style.transform = `scaleX(${ratio.toFixed(4)})`;
+
+  const exactRemaining = ratio * progressSlotCount;
+  const activeIndex = exactRemaining >= progressSlotCount ? -1 : Math.floor(exactRemaining);
+  const slotDuration = progressSlotCount > 0 ? totalMs / progressSlotCount : totalMs;
+  const fadeWindowMs = Math.min(1500, slotDuration * 0.45);
+  const slotRemainingMs = activeIndex >= 0 ? (exactRemaining - activeIndex) * slotDuration : 0;
+  const exitProgress =
+    activeIndex >= 0 && fadeWindowMs > 0 && slotRemainingMs <= fadeWindowMs
+      ? Math.max(0, Math.min(1, 1 - slotRemainingMs / fadeWindowMs))
+      : 0;
+
+  for (let i = 0; i < progressSlotCount; i += 1) {
+    const block = progressBlocks[i];
+    const slot = progressSlots[i];
+    if (!block || !slot) continue;
+
+    if (left <= 0 || (activeIndex >= 0 && i > activeIndex)) {
+      block.dataset.filled = "false";
+      slot.removeAttribute("data-filled");
+      block.style.removeProperty("transform");
+      block.style.removeProperty("opacity");
+    } else if (i === activeIndex && exitProgress > 0) {
+      block.dataset.filled = "true";
+      slot.dataset.filled = "true";
+      if (reducedMotion.matches) {
+        block.style.removeProperty("transform");
+      } else {
+        const lift = -14 * exitProgress;
+        const scale = 1 - 0.08 * exitProgress;
+        const tilt = incomingTilt * exitProgress;
+        block.style.transform = `translateY(${lift.toFixed(2)}px) scale(${scale.toFixed(3)}) rotate(${tilt.toFixed(2)}deg)`;
+      }
+      block.style.opacity = Math.max(0, 1 - exitProgress).toFixed(3);
+    } else {
+      block.dataset.filled = "true";
+      slot.dataset.filled = "true";
+      block.style.removeProperty("transform");
+      block.style.removeProperty("opacity");
+    }
+  }
+}
+
+function syncTimedProgress(left: number, totalMs: number) {
+  ensureProgressSlots();
+  if (progressMode !== "timed" || progressTotalMs !== totalMs) {
+    resetProgressBlocks(true);
+    progressMode = "timed";
+    progressTotalMs = totalMs;
+    progressIncomingEl.dataset.never = "false";
+    progressIncomingEl.style.animation = "none";
+  }
+
+  progressLastLeft = left;
+  progressIncomingEl.hidden = true;
+  renderTimedExit(left, totalMs);
+}
+
+function syncNeverProgress(keyCount: number) {
+  ensureProgressSlots();
+  if (progressMode !== "never" || progressTotalMs !== null) {
+    resetProgressBlocks(false);
+    progressMode = "never";
+    progressTotalMs = null;
+    progressIncomingEl.dataset.never = "true";
+    progressIncomingEl.style.animation = "";
+    progressIncomingEl.style.opacity = "1";
+    progressIncomingEl.style.removeProperty("transform");
+  }
+
+  const blockCount = Math.floor(keyCount / 10) % (progressSlotCount + 1);
+  fillProgressBlocks(blockCount);
+  progressIncomingEl.hidden = false;
+}
+
+function updateIncomingTilt(e: PointerEvent) {
+  if (reducedMotion.matches || progressEl.hidden || progressMode !== "timed") return;
+  const now = performance.now();
+  if (now - lastTiltAt < TRAIL_THROTTLE_MS) return;
+  lastTiltAt = now;
+
+  const rect = progressFrameEl.getBoundingClientRect();
+  const dx = Math.max(rect.left - e.clientX, 0, e.clientX - rect.right);
+  const dy = Math.max(rect.top - e.clientY, 0, e.clientY - rect.bottom);
+  if (Math.hypot(dx, dy) > 80) {
+    incomingTilt = 0;
+  } else {
+    const offset = Math.max(-1, Math.min(1, (e.clientY - (rect.top + rect.height / 2)) / 80));
+    incomingTilt = offset * 6;
+  }
+  if (progressLastLeft !== null && progressTotalMs !== null) {
+    renderTimedExit(progressLastLeft, progressTotalMs);
+  }
+}
+
+compactProgressQuery.addEventListener("change", () => {
+  if (progressMode === "timed" && progressTotalMs !== null) {
+    ensureProgressSlots();
+    syncTimedProgress(progressLastLeft ?? progressTotalMs, progressTotalMs);
+  } else if (progressMode === "never") {
+    ensureProgressSlots();
+    syncNeverProgress(lastKeyCount);
+  }
+});
 
 const wipedTiles = new Set<string>();
 const tileElements = new Map<string, HTMLElement>();
@@ -320,6 +603,8 @@ function onKeySwallowed(rawLabel: string) {
   const now = Date.now();
   lastSwallowedAt = now;
   lastKeyCount += 1;
+  if (progressMode === "never" && !progressEl.hidden) syncNeverProgress(lastKeyCount);
+  pauseThemeTwinkleForTyping();
 
   const { display, tileId, isModifier } = normalizeKey(rawLabel);
 
@@ -370,6 +655,7 @@ let lastTrailAt = 0;
 
 window.addEventListener("pointermove", (e) => {
   if (!isPrimary || unlocking || reducedMotion.matches) return;
+  updateIncomingTilt(e);
   const now = Date.now();
   if (now - lastSwallowedAt < TRAIL_TYPING_PAUSE_MS) return;
   if (now - lastTrailAt < TRAIL_THROTTLE_MS) return;
@@ -395,6 +681,7 @@ function showError(message: string) {
   $("forever").hidden = true;
   $("arming").hidden = true;
   $("play").hidden = true;
+  $("progress").hidden = true;
   $("error-text").textContent = message;
   $("overlay-error").hidden = false;
 }
@@ -422,6 +709,7 @@ function renderState(s: LockState) {
   if (bootFailed) return;
 
   if (s.phase === "idle") {
+    $("progress").hidden = true;
     if (!inTauri) location.href = "index.html";
     return;
   }
@@ -429,6 +717,7 @@ function renderState(s: LockState) {
   if (s.phase === "arming") {
     $("arming").hidden = false;
     $("countdown").hidden = true;
+    $("progress").hidden = true;
     $("forever").hidden = true;
     $("play").hidden = true;
     const secs = Math.max(1, Math.ceil((s.armingMsLeft ?? 0) / 1000));
@@ -441,6 +730,7 @@ function renderState(s: LockState) {
   $("play").hidden = !isPrimary;
   $("wipe-map-wrap").hidden = !isPrimary;
   $("bubbles").hidden = !settings.showKeys || !isPrimary;
+  $("progress").hidden = false;
 
   lastKeyCount = Math.max(lastKeyCount, s.keysIgnored);
 
@@ -451,11 +741,13 @@ function renderState(s: LockState) {
   if (!timed) {
     inCaution = false;
     $("overlay").dataset.caution = "false";
+    $("progress").dataset.mode = "never";
+    $("progress").dataset.caution = "false";
+    $("bar").style.transform = "scaleX(0)";
+    syncNeverProgress(lastKeyCount);
     const fc = $("forever-count");
-    fc.hidden = lastKeyCount === 0;
-    if (lastKeyCount > 0) {
-      fc.textContent = lastKeyCount === 1 ? "1 key ignored" : `${lastKeyCount} keys ignored`;
-    }
+    fc.hidden = false;
+    fc.textContent = lastKeyCount === 1 ? "1 key ignored" : `${lastKeyCount} keys ignored`;
     return;
   }
 
@@ -463,9 +755,12 @@ function renderState(s: LockState) {
   inCaution = left <= CAUTION_MS;
   $("overlay").dataset.caution = String(inCaution);
   $("countdown").classList.toggle("hb-overlay__timer--caution", inCaution);
+  $("progress").dataset.mode = "timed";
+  $("progress").dataset.caution = String(inCaution);
 
   $("time").textContent = formatClock(left);
   $("bar").style.transform = `scaleX(${Math.max(0, Math.min(1, left / s.totalMs!))})`;
+  syncTimedProgress(left, s.totalMs!);
 
   // Screen readers: every 10 s, every second in the caution window.
   const step = inCaution ? 1000 : 10_000;

@@ -17,9 +17,27 @@
       <div class="hb-overlay__suds" id="suds-trail" aria-hidden="true"></div>
 
       <header class="hb-overlay__top">
-        <button class="hb-overlay__theme" id="theme-toggle" type="button" aria-pressed="false">
-          <span class="hb-overlay__theme-icon" id="theme-icon"></span>
-          <span id="theme-label">Dark screen</span>
+        <button
+          class="hb-overlay__theme"
+          id="theme-toggle"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          aria-label="Dark screen"
+        >
+          <span class="track" aria-hidden="true">
+            <span class="scene">
+              <span class="scene--light" id="theme-scene-light"></span>
+              <span class="scene--dark" id="theme-scene-dark"></span>
+              <span class="scene__sweep"></span>
+            </span>
+            <span class="knob" id="theme-knob">
+              <span class="knob__press" id="theme-knob-press">
+                <span class="sun" id="theme-sun"></span>
+                <span class="moon" id="theme-moon"></span>
+              </span>
+            </span>
+          </span>
         </button>
       </header>
 
@@ -31,6 +49,15 @@
 
         <div class="hb-overlay__timer" id="countdown" role="timer" aria-label="Time left" hidden>
           <span class="hb-overlay__time" id="time"></span>
+        </div>
+
+        <div class="hb-overlay__progress" id="progress" hidden aria-hidden="true">
+          <div class="hb-progress-stack" id="progress-stack">
+            <div class="hb-progress-stack__frame" id="progress-frame">
+              <div class="hb-progress-stack__slots" id="progress-slots"></div>
+            </div>
+            <span class="hb-key hb-progress-stack__incoming" id="progress-incoming"></span>
+          </div>
           <span class="hb-overlay__bar" aria-hidden="true"><span id="bar"></span></span>
         </div>
 
