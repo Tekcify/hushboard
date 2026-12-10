@@ -457,8 +457,8 @@ html.hb-overlay-theme-fade .hb-wipe-map__tile {
 }
 .hb-progress-stack__frame {
   width: 100%; height: 40px; padding: var(--space-1);
-  border: 1.5px solid var(--line-strong); border-radius: var(--radius-key);
-  background: transparent; box-sizing: border-box;
+  border: 1.5px solid var(--line-strong); border-radius: var(--radius-md);
+  background: transparent; box-sizing: border-box; overflow: hidden;
 }
 .hb-progress-stack__slots {
   display: grid; grid-template-columns: repeat(var(--progress-slot-count), minmax(0, 1fr));
@@ -466,11 +466,11 @@ html.hb-overlay-theme-fade .hb-wipe-map__tile {
 }
 .hb-progress-stack__slot {
   position: relative; display: grid; place-items: center; min-width: 0;
-  border: 1px solid var(--surface-sunken); border-radius: var(--radius-sm);
+  border: 1px solid var(--surface-sunken); border-radius: var(--radius-key);
 }
 .hb-progress-stack__slot::after {
   content: ""; position: absolute; inset: -1px; pointer-events: none;
-  border: 1px solid var(--caution); border-radius: var(--radius-sm);
+  border: 1px solid var(--caution); border-radius: var(--radius-key);
   opacity: 0; transition: opacity var(--motion-caution) ease-in-out;
 }
 .hb-progress-stack__slot[data-filled="true"]::after { display: none; }
