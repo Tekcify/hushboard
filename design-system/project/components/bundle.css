@@ -482,10 +482,7 @@ html.hb-overlay-theme-fade .hb-wipe-map__tile {
   border-color: var(--seal); border-radius: var(--radius-key);
   background: var(--suds); color: var(--on-suds); box-shadow: var(--key-rest);
   font-size: 0; line-height: 0; transform-origin: center bottom;
-  transition: transform var(--motion-track) linear, opacity var(--motion-track) linear, border-color var(--motion-caution) ease-in-out;
-}
-.hb-overlay__progress[data-caution="true"] .hb-progress-stack__block {
-  border-color: var(--caution);
+  transition: transform var(--motion-track) linear, opacity var(--motion-stack-incoming) ease-out;
 }
 .hb-progress-stack__block[data-filled="false"] {
   opacity: 0;
