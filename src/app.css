@@ -527,7 +527,7 @@ html[data-shell="panel"] .hb-btn--attention:hover { background: color-mix(in srg
   gap: 7px;
   overflow: visible;
   isolation: isolate;
-  transform: rotateX(48deg) rotateZ(-2deg);
+  transform: rotateX(48deg) rotateZ(0deg);
   transform-origin: 50% 66%;
   transform-style: preserve-3d;
   background:
@@ -612,7 +612,7 @@ html[data-shell="panel"] .hb-btn--attention:hover { background: color-mix(in srg
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hb-wipe-map { transform: rotateX(48deg) rotateZ(-2deg); }
+  .hb-wipe-map { transform: rotateX(48deg) rotateZ(0deg); }
 }
 
 @keyframes hb-attn-flash {

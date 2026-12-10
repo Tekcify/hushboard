@@ -1,5 +1,5 @@
 import "./styles";
-import { api, formatClock, inTauri, type LockState } from "./api";
+import { api, escapeKeys, formatClock, inTauri, type LockState } from "./api";
 import { wireHold } from "./hold";
 import { icon, themeDarkSceneSvg, themeLightSceneSvg, themeMoonFaceSvg, themeSunFaceSvg } from "./icons";
 import { loadSettings } from "./settings";
@@ -691,6 +691,18 @@ function clearError() {
   $("overlay-error").hidden = true;
 }
 
+function renderEscapeKeys(platform: string) {
+  const keys = $("escape-keys");
+  keys.replaceChildren(
+    ...escapeKeys(platform).map((key) => {
+      const element = document.createElement("kbd");
+      element.textContent = key;
+      return element;
+    }),
+  );
+  $("shortcut-hint").hidden = false;
+}
+
 $("retry-btn").addEventListener("click", () => {
   clearError();
   void boot();
@@ -825,6 +837,7 @@ async function boot() {
 
     isPrimary = primary;
     $("overlay").dataset.primary = String(isPrimary);
+    renderEscapeKeys(p.platform);
     if (isPrimary) initWipeMap(p.platform);
 
     renderState(initialState);

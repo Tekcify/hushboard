@@ -88,10 +88,15 @@
       </div>
 
       <div class="hb-overlay__exit">
-        <button class="hb-hold hb-overlay__hold" id="hold" type="button">
+        <button class="hb-hold hb-overlay__hold" id="hold" type="button" aria-describedby="hold-hint shortcut-hint">
           <span class="hb-hold__icon" id="hold-icon"></span>
           <span id="hold-label">Hold to unlock</span>
         </button>
+        <p class="hb-hold__hint" id="hold-hint">Keep holding with the mouse or trackpad for 1.5 s</p>
+        <p class="hb-overlay__hint" id="shortcut-hint" hidden>
+          <span>or press</span>
+          <span class="hb-kbd" id="escape-keys"></span>
+        </p>
         <p class="hb-overlay__feedback" id="hold-feedback" aria-live="polite" data-visible="false">
           Hold for 1.5 s to unlock
         </p>
