@@ -24,8 +24,6 @@ const TRAIL_THROTTLE_MS = 45;
 const TRAIL_TYPING_PAUSE_MS = 600;
 const STACK_SETTLE_MS = timingMs("motion-stack-settle");
 const MAX_TRAIL_DOTS = 12;
-const EARLY_RELEASE_MIN_MS = 40;
-const EARLY_FEEDBACK_HOLD_MS = 1200;
 const THEME_PRESS_MS = timingMs("motion-toggle-press");
 const THEME_SWEEP_MS = timingMs("motion-toggle-sweep");
 const THEME_TYPING_PAUSE_MS = 1200;
@@ -700,7 +698,6 @@ function renderEscapeKeys(platform: string) {
       return element;
     }),
   );
-  $("shortcut-hint").hidden = false;
 }
 
 $("retry-btn").addEventListener("click", () => {
@@ -784,16 +781,6 @@ function renderState(s: LockState) {
 }
 
 // ---------- Hold to Unlock ----------
-let feedbackTimer: number | undefined;
-function showEarlyFeedback() {
-  const fb = $("hold-feedback");
-  fb.dataset.visible = "true";
-  window.clearTimeout(feedbackTimer);
-  feedbackTimer = window.setTimeout(() => {
-    fb.dataset.visible = "false";
-  }, EARLY_FEEDBACK_HOLD_MS);
-}
-
 function triggerUnlock() {
   if (unlocking) return;
   unlocking = true;
@@ -806,13 +793,16 @@ function triggerUnlock() {
 }
 
 const holdLabel = $("hold-label");
+const holdTooltip = $("hold-tooltip");
 wireHold($("hold") as HTMLButtonElement, triggerUnlock, holdLabel, {
   onStart() {
-    $("hold-feedback").dataset.visible = "false";
+    holdTooltip.dataset.visible = "true";
+    holdTooltip.setAttribute("aria-hidden", "false");
     holdLabel.textContent = "Keep holding…";
   },
-  onEarlyRelease(heldMs) {
-    if (heldMs > EARLY_RELEASE_MIN_MS) showEarlyFeedback();
+  onEnd() {
+    holdTooltip.dataset.visible = "false";
+    holdTooltip.setAttribute("aria-hidden", "true");
   },
 });
 

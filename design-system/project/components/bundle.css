@@ -457,7 +457,7 @@ html.hb-overlay-theme-fade .hb-wipe-map__tile {
 }
 .hb-progress-stack__frame {
   width: 100%; height: 40px; padding: var(--space-1);
-  border: 1.5px solid var(--line-strong); border-radius: var(--radius-md);
+  border: 1.5px solid var(--line-strong); border-radius: var(--radius-pill);
   background: transparent; box-sizing: border-box; overflow: hidden;
 }
 .hb-progress-stack__slots {
@@ -466,11 +466,11 @@ html.hb-overlay-theme-fade .hb-wipe-map__tile {
 }
 .hb-progress-stack__slot {
   position: relative; display: grid; place-items: center; min-width: 0;
-  border: 1px solid var(--surface-sunken); border-radius: var(--radius-key);
+  border: 1px solid var(--surface-sunken); border-radius: var(--radius-pill);
 }
 .hb-progress-stack__slot::after {
   content: ""; position: absolute; inset: -1px; pointer-events: none;
-  border: 1px solid var(--caution); border-radius: var(--radius-key);
+  border: 1px solid var(--caution); border-radius: var(--radius-pill);
   opacity: 0; transition: opacity var(--motion-caution) ease-in-out;
 }
 .hb-progress-stack__slot[data-filled="true"]::after { display: none; }
@@ -479,7 +479,7 @@ html.hb-overlay-theme-fade .hb-wipe-map__tile {
 .hb-progress-stack__incoming {
   position: relative; display: grid; place-items: center; flex: none;
   min-width: 0; width: calc(100% - var(--space-1)); height: 22px; padding: 0;
-  border-color: var(--seal); border-radius: var(--radius-key);
+  border-color: var(--seal); border-radius: var(--radius-pill);
   background: var(--suds); color: var(--on-suds); box-shadow: var(--key-rest);
   font-size: 0; line-height: 0; transform-origin: center bottom;
   transition: transform var(--motion-track) linear, opacity var(--motion-stack-incoming) ease-out;
@@ -510,7 +510,7 @@ html.hb-overlay-theme-fade .hb-wipe-map__tile {
 }
 .hb-progress-stack__incoming::after {
   content: ""; position: absolute; inset: 0; border: 1px solid var(--caution);
-  border-radius: var(--radius-key); background: var(--caution);
+  border-radius: var(--radius-pill); background: var(--caution);
   opacity: 0; transition: opacity var(--motion-caution) ease-in-out;
 }
 .hb-overlay__progress[data-caution="true"] .hb-progress-stack__incoming::after { opacity: 1; }
@@ -674,6 +674,22 @@ html.hb-overlay-theme-fade .hb-wipe-map__tile {
 .hb-overlay__hold:hover { background: color-mix(in srgb, var(--suds) 45%, var(--surface-raised)); }
 .hb-hold__icon { display: inline-flex; width: 18px; height: 18px; }
 .hb-hold__icon svg { width: 18px; height: 18px; }
+.hb-overlay__hold-tooltip {
+  position: absolute; left: 50%; bottom: calc(100% + var(--space-2)); z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
+  width: max-content; max-width: calc(100vw - var(--space-8)); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+  background: var(--surface-raised); color: var(--ink-muted); box-shadow: var(--raised);
+  font: 400 12px/16px var(--font-sans); text-align: center;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transform: translate(-50%, var(--space-2));
+  transition: opacity var(--motion-fast) ease-out, transform var(--motion-fast) ease-out, visibility 0s linear var(--motion-fast);
+}
+.hb-overlay__hold-tooltip[data-visible="true"] {
+  opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s;
+}
+.hb-overlay__hold-shortcut { display: inline-flex; align-items: center; gap: var(--space-2); }
+.hb-overlay__hold-shortcut .hb-kbd { gap: var(--space-1); }
 .hb-overlay__feedback {
   margin: 0; min-height: 16px; font: 500 12px/16px var(--font-sans); color: var(--seal);
   opacity: 0; transition: opacity var(--motion-reset) ease-out;
@@ -709,6 +725,7 @@ html.hb-overlay-theme-fade .hb-wipe-map__tile {
   .hb-btn, .hb-seg button, .hb-key, .hb-switch, .hb-switch::after,
   .hb-overlay__hold, .hb-overlay__center, .hb-overlay__caption,
   .hb-overlay__feedback, .hb-wipe-map__tile, .hb-wipe-map__stage,
+  .hb-overlay__hold-tooltip,
   .hb-overlay[data-unlocking="true"],
   .hb-overlay__theme .knob, .hb-overlay__theme .knob__press,
   .hb-overlay__theme .scene__cloud, .hb-overlay__theme .scene__arc,

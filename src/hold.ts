@@ -7,6 +7,7 @@ const HOLD_MS = timingMs("hold-to-unlock");
 
 export interface WireHoldOptions {
   onStart?: () => void;
+  onEnd?: () => void;
   onEarlyRelease?: (heldMs: number) => void;
 }
 
@@ -31,6 +32,7 @@ export function wireHold(
     button.dataset.holding = "false";
     button.style.setProperty("--hb-progress", "0");
     if (label && button.dataset.done !== "true") label.textContent = idleLabel;
+    options?.onEnd?.();
     if (notifyEarly && wasHolding) options?.onEarlyRelease?.(heldMs);
   };
 
@@ -45,6 +47,7 @@ export function wireHold(
     button.dataset.holding = "false";
     button.dataset.done = "true";
     button.disabled = true;
+    options?.onEnd?.();
     if (label) label.textContent = "Unlocking";
     onDone();
   };
