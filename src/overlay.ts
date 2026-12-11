@@ -403,7 +403,45 @@ let spaceFillEl: HTMLElement | null = null;
 function setSpaceProgress(ratio: number) {
   if (!spaceFillEl) return;
   const clamped = Math.max(0, Math.min(1, ratio));
-  spaceFillEl.style.transform = `scaleX(${clamped.toFixed(4)})`;
+  spaceFillEl.style.setProperty("--space-progress", clamped.toFixed(4));
+  spaceFillEl.dataset.empty = clamped <= 0 ? "true" : "false";
+}
+
+function createSpaceLiquid(): HTMLElement {
+  const liquid = document.createElement("span");
+  liquid.className = "hb-wipe-map__space-liquid";
+  liquid.setAttribute("aria-hidden", "true");
+
+  const fill = document.createElement("span");
+  fill.className = "hb-wipe-map__space-fill";
+  fill.dataset.empty = "true";
+  fill.style.setProperty("--space-progress", "0");
+
+  const body = document.createElement("span");
+  body.className = "hb-wipe-map__space-body";
+
+  const svgNs = "http://www.w3.org/2000/svg";
+  const wave = document.createElementNS(svgNs, "svg");
+  wave.setAttribute("class", "hb-wipe-map__space-wave");
+  wave.setAttribute("viewBox", "0 0 12 40");
+  wave.setAttribute("preserveAspectRatio", "none");
+  wave.setAttribute("aria-hidden", "true");
+
+  const track = document.createElementNS(svgNs, "g");
+  track.setAttribute("class", "hb-wipe-map__space-wave-track");
+
+  const path = document.createElementNS(svgNs, "path");
+  path.setAttribute(
+    "d",
+    "M0 0 H7 C9.83 4.5 11 5.5 11 10 C11 14.5 9.83 15.5 7 20 C4.17 24.5 3 25.5 3 30 C3 34.5 4.17 35.5 7 40 C9.83 44.5 11 45.5 11 50 C11 54.5 9.83 55.5 7 60 C4.17 64.5 3 65.5 3 70 C3 74.5 4.17 75.5 7 80 H0 Z",
+  );
+  track.append(path);
+  wave.append(track);
+
+  fill.append(body, wave);
+  liquid.append(fill);
+  spaceFillEl = fill;
+  return liquid;
 }
 
 function createMapTile(tile: MapTile): HTMLElement {
@@ -417,11 +455,7 @@ function createMapTile(tile: MapTile): HTMLElement {
   if (tile.sub) el.dataset.dual = "true";
 
   if (tile.kind === "space") {
-    const fill = document.createElement("span");
-    fill.className = "hb-wipe-map__space-fill";
-    fill.setAttribute("aria-hidden", "true");
-    el.append(fill);
-    spaceFillEl = fill;
+    el.append(createSpaceLiquid());
   } else if (settings.showKeys) {
     if (tile.kind === "power") {
       const ring = document.createElement("span");
