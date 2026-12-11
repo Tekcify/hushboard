@@ -674,7 +674,7 @@ html[data-shell="panel"] .hb-btn--attention:hover { background: color-mix(in srg
   top: 0;
   bottom: 0;
   left: 0;
-  width: calc(100% + 10px);
+  width: calc(100% + 12px);
   height: 100%;
   overflow: hidden;
   color: var(--seal);
@@ -699,7 +699,7 @@ html[data-shell="panel"] .hb-btn--attention:hover { background: color-mix(in srg
   top: 0;
   bottom: 0;
   left: 0;
-  right: 9.5px;
+  right: 8.5px;
   background-color: currentColor;
 }
 
@@ -707,7 +707,7 @@ html[data-shell="panel"] .hb-btn--attention:hover { background: color-mix(in srg
   position: absolute;
   top: 0;
   right: 0;
-  width: 10px;
+  width: 12px;
   height: 100%;
   display: block;
   overflow: hidden;

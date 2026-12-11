@@ -433,7 +433,7 @@ function createSpaceLiquid(): HTMLElement {
   const path = document.createElementNS(svgNs, "path");
   path.setAttribute(
     "d",
-    "M0 0 H7 C9.83 4.5 11 5.5 11 10 C11 14.5 9.83 15.5 7 20 C4.17 24.5 3 25.5 3 30 C3 34.5 4.17 35.5 7 40 C9.83 44.5 11 45.5 11 50 C11 54.5 9.83 55.5 7 60 C4.17 64.5 3 65.5 3 70 C3 74.5 4.17 75.5 7 80 H0 Z",
+    "M0 0 H8 C10.83 4.5 12 5.5 12 10 C12 14.5 10.83 15.5 8 20 C5.17 24.5 4 25.5 4 30 C4 34.5 5.17 35.5 8 40 C10.83 44.5 12 45.5 12 50 C12 54.5 10.83 55.5 8 60 C5.17 64.5 4 65.5 4 70 C4 74.5 5.17 75.5 8 80 H0 Z",
   );
   track.append(path);
   wave.append(track);
