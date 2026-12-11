@@ -516,30 +516,36 @@ html[data-shell="panel"] .hb-btn--attention:hover { background: color-mix(in srg
    restrained so the labels remain easy to read while the front edge and key
    travel give the deck a convincing 3D posture. */
 .hb-overlay__map-wrap {
-  max-width: 560px;
-  perspective: 900px;
-  perspective-origin: 50% 42%;
+  width: min(640px, calc(100vw - 48px));
+  max-width: none;
+  perspective: 1150px;
+  perspective-origin: 50% 34%;
 }
 
 .hb-wipe-map {
-  width: calc(100% - 20px);
-  padding: 17px 19px 25px;
-  gap: 7px;
+  width: 100%;
+  padding: 12px 14px 16px;
+  gap: 0;
   overflow: visible;
   isolation: isolate;
-  transform: rotateX(48deg) rotateZ(0deg);
-  transform-origin: 50% 66%;
+  transform: rotateX(34deg) rotateZ(0deg);
+  transform-origin: 50% 62%;
   transform-style: preserve-3d;
   background:
-    linear-gradient(160deg, color-mix(in srgb, var(--surface-raised) 94%, white), var(--surface-sunken) 78%),
-    var(--surface-sunken);
-  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  border-radius: 21px 21px 16px 16px;
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--surface-raised) 92%, white) 0%,
+      color-mix(in srgb, var(--surface-raised) 55%, var(--surface-sunken)) 14%,
+      var(--surface-sunken) 100%
+    );
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 18px 18px 14px 14px;
   box-shadow:
-    0 1px 0 color-mix(in srgb, white 48%, transparent) inset,
-    0 2px 0 color-mix(in srgb, var(--ink) 8%, transparent),
-    0 6px 0 color-mix(in srgb, var(--ink) 5%, transparent),
-    0 10px 14px color-mix(in srgb, var(--ink) 8%, transparent);
+    inset 0 1px 0 color-mix(in srgb, white 50%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--ink) 14%, transparent),
+    0 2px 0 color-mix(in srgb, var(--key-edge) 85%, var(--surface-sunken)),
+    0 4px 0 color-mix(in srgb, var(--key-edge) 60%, var(--surface-sunken)),
+    0 6px 12px color-mix(in srgb, black 10%, transparent);
 }
 
 .hb-wipe-map::before {
@@ -548,71 +554,321 @@ html[data-shell="panel"] .hb-btn--attention:hover { background: color-mix(in srg
   z-index: -1;
   left: 4px;
   right: 4px;
-  bottom: -15px;
-  height: 25px;
-  border-radius: 0 0 16px 16px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-sunken) 88%, var(--ink)), var(--surface-sunken));
-  box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 7%, transparent);
+  bottom: -11px;
+  height: 18px;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--surface-sunken) 78%, var(--key-edge)),
+    color-mix(in srgb, var(--key-edge) 65%, var(--surface-sunken))
+  );
+  box-shadow:
+    inset 0 -1px 0 color-mix(in srgb, black 20%, transparent),
+    0 3px 6px color-mix(in srgb, black 8%, transparent);
   transform: translateZ(-5px);
+}
+
+.hb-wipe-map[data-complete="true"]::after {
+  border-radius: inherit;
+  z-index: 2;
+}
+
+.hb-wipe-map__well {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--key-edge) 62%, var(--surface-sunken));
+  box-shadow:
+    inset 0 2px 5px color-mix(in srgb, black 34%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, black 22%, transparent),
+    0 1px 0 color-mix(in srgb, white 35%, transparent);
+  transform: translateZ(2px);
+  transform-style: preserve-3d;
 }
 
 .hb-wipe-map__row {
   position: relative;
   z-index: 1;
-  gap: 5px;
-  transform: translateZ(6px);
+  align-items: stretch;
+  gap: 4px;
+  transform-style: preserve-3d;
 }
 
-.hb-wipe-map__row:nth-child(2) { padding-inline: 2.5%; }
-.hb-wipe-map__row:nth-child(3) { padding-inline: 7%; }
-.hb-wipe-map__row:nth-child(4) { padding-inline: 2%; }
+.hb-wipe-map__arrow-col {
+  flex: var(--key-u, 1) 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 29px;
+  transform-style: preserve-3d;
+}
 
 .hb-wipe-map__tile {
-  height: 30px;
-  min-width: 25px;
-  max-width: 42px;
-  border-radius: 8px;
-  border-color: color-mix(in srgb, var(--key-edge) 72%, var(--surface-sunken));
-  background: linear-gradient(145deg, color-mix(in srgb, var(--key-face) 98%, white), var(--key-face) 58%, color-mix(in srgb, var(--key-face) 82%, var(--key-edge)));
+  position: relative;
+  flex: var(--key-u, 1) 1 0;
+  min-width: 0;
+  max-width: none;
+  height: 29px;
+  padding: 3px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--key-edge) 76%, transparent);
+  background:
+    radial-gradient(ellipse at 50% 35%, color-mix(in srgb, white 6%, var(--key-face)) 0%, var(--key-face) 78%),
+    linear-gradient(180deg, color-mix(in srgb, white 10%, var(--key-face)), color-mix(in srgb, var(--key-edge) 28%, var(--key-face)));
+  color: color-mix(in srgb, var(--ink) 86%, var(--ink-muted));
   box-shadow:
-    0 2px 0 color-mix(in srgb, var(--key-edge) 72%, var(--surface-sunken)),
-    0 2px 4px color-mix(in srgb, var(--ink) 9%, transparent),
-    0 1px 0 color-mix(in srgb, white 62%, transparent) inset;
-  font-size: 10px;
-  transform: translateZ(8px);
+    inset 0 1px 0 color-mix(in srgb, white 36%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, black 12%, transparent),
+    0 2px 0 color-mix(in srgb, var(--key-edge) 88%, black),
+    0 2px 2px color-mix(in srgb, black 14%, transparent);
+  font: 500 9.5px/1 var(--font-ui);
+  letter-spacing: 0.01em;
+  user-select: none;
+  transform: translateZ(4px);
+  transition:
+    transform var(--motion-reset) ease-out,
+    box-shadow var(--motion-reset) ease-out,
+    background var(--motion-reset) ease-out,
+    border-color var(--motion-reset) ease-out,
+    color var(--motion-reset) ease-out;
 }
 
-.hb-wipe-map__tile.hb-key--wide { max-width: 72px; }
-.hb-wipe-map__tile.hb-key--space { max-width: 176px; }
+.hb-wipe-map__tile.hb-key--wide,
+.hb-wipe-map__tile.hb-key--space {
+  max-width: none;
+}
+
+.hb-wipe-map__tile[data-kind="space"] {
+  overflow: hidden;
+}
+
+.hb-wipe-map__space-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 12%, var(--seal)),
+    color-mix(in srgb, var(--seal) 92%, black)
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 28%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, black 14%, transparent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition:
+    transform var(--motion-track) linear,
+    background var(--motion-caution) ease-in-out;
+}
+
+.hb-overlay[data-caution="true"] .hb-wipe-map__space-fill {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, white 14%, var(--caution)),
+    color-mix(in srgb, var(--caution) 90%, black)
+  );
+}
+
+.hb-wipe-map__tile[data-kind="fn"],
+.hb-wipe-map__tile[data-kind="power"] {
+  height: 19px;
+  padding: 2px 3px;
+  border-radius: 4px;
+  font-size: 7.5px;
+  color: color-mix(in srgb, var(--ink) 74%, var(--ink-muted));
+}
+
+.hb-wipe-map__tile[data-kind="mod"] {
+  font-size: 7.5px;
+  color: color-mix(in srgb, var(--ink) 72%, var(--ink-muted));
+}
+
+.hb-wipe-map__tile[data-align="left"] {
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 3px 5px;
+}
+
+.hb-wipe-map__tile[data-align="right"] {
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 3px 5px;
+}
+
+.hb-wipe-map__tile[data-dual="true"]:not([data-kind="mod"]) {
+  justify-content: space-between;
+  padding: 2.5px 0;
+}
+
+.hb-wipe-map__tile[data-dual="true"][data-kind="mod"] {
+  justify-content: space-between;
+  padding: 2.5px 4.5px;
+}
+
+.hb-wipe-map__sub {
+  font-size: 7px;
+  line-height: 1;
+  opacity: 0.68;
+}
+
+.hb-wipe-map__tile[data-dual="true"][data-kind="mod"] .hb-wipe-map__sub {
+  align-self: flex-end;
+  font-size: 8px;
+  opacity: 0.85;
+}
+
+.hb-wipe-map__tile[data-dual="true"][data-kind="mod"][data-tile-id="rcmd"] .hb-wipe-map__sub,
+.hb-wipe-map__tile[data-dual="true"][data-kind="mod"][data-tile-id="ralt"] .hb-wipe-map__sub {
+  align-self: flex-start;
+}
+
+.hb-wipe-map__main {
+  font-size: inherit;
+  line-height: 1;
+}
+
+.hb-wipe-map__tile[data-dual="true"]:not([data-kind="mod"]) .hb-wipe-map__main {
+  font-size: 9px;
+}
+
+.hb-wipe-map__tile[data-kind="arrow"] {
+  height: 13.5px;
+  flex: none;
+  padding: 0;
+  border-radius: 3.5px;
+  font-size: 6px;
+}
+
+.hb-wipe-map__row > .hb-wipe-map__tile[data-kind="arrow"] {
+  flex: var(--key-u, 1) 1 0;
+  align-self: flex-end;
+}
+
+.hb-wipe-map__tile[data-homing="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 8px;
+  height: 1.5px;
+  border-radius: 1px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--ink) 34%, transparent);
+}
+
+.hb-wipe-map__tile[data-tile-id="caps"]::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.hb-wipe-map__tile[data-tile-id="caps"][data-wiped="true"]::after {
+  background: var(--seal);
+  box-shadow: 0 0 4px var(--seal);
+}
+
+.hb-wipe-map__touch-ring {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, black 24%, transparent);
+}
 
 .hb-wipe-map__tile[data-wiped="true"] {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--suds) 94%, white), var(--suds) 66%, color-mix(in srgb, var(--suds) 78%, var(--seal)));
-  border-color: var(--seal);
+  border-color: color-mix(in srgb, var(--seal) 85%, white);
+  background:
+    radial-gradient(ellipse at 50% 35%, color-mix(in srgb, white 8%, var(--suds)) 0%, var(--suds) 80%),
+    linear-gradient(180deg, color-mix(in srgb, var(--seal) 14%, var(--suds)), color-mix(in srgb, var(--seal) 28%, var(--suds)));
+  color: var(--on-suds);
   box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 26%, transparent),
     0 2px 0 color-mix(in srgb, var(--seal) 56%, var(--key-edge)),
-    0 2px 4px color-mix(in srgb, var(--ink) 8%, transparent),
-    0 1px 0 color-mix(in srgb, white 58%, transparent) inset;
+    0 0 6px color-mix(in srgb, var(--seal) 28%, transparent),
+    0 2px 3px color-mix(in srgb, black 14%, transparent);
 }
 
 .hb-wipe-map__tile[data-pressing="true"] {
-  transform: translateZ(3px) translateY(3px);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--key-edge) 72%, var(--surface-sunken)), 0 1px 2px color-mix(in srgb, var(--ink) 7%, transparent);
+  transform: translateZ(1.5px) translateY(2px);
+  box-shadow:
+    inset 0 1px 2px color-mix(in srgb, black 16%, transparent),
+    0 0.5px 0 color-mix(in srgb, var(--key-edge) 80%, black),
+    0 1px 1px color-mix(in srgb, black 12%, transparent);
+}
+
+.hb-wipe-map__stage {
+  width: 88%;
+  height: 12px;
+  margin: -4px auto 0;
+  opacity: 0.35;
+}
+
+.hb-wipe-map__stage[data-pulse="true"] {
+  opacity: 0.5;
 }
 
 @media (max-width: 560px) {
+  .hb-overlay__map-wrap {
+    width: calc(100vw - 24px);
+  }
+
   .hb-wipe-map {
-    width: calc(100% - 8px);
-    padding-inline: 11px;
+    padding: 8px 9px 11px;
+  }
+
+  .hb-wipe-map__well {
+    gap: 3px;
+    padding: 4px;
+  }
+
+  .hb-wipe-map__row {
+    gap: 2.5px;
   }
 
   .hb-wipe-map__tile {
-    min-width: 22px;
-    height: 27px;
+    height: 24px;
+    font-size: 7.5px;
+  }
+
+  .hb-wipe-map__tile[data-kind="fn"],
+  .hb-wipe-map__tile[data-kind="power"] {
+    height: 16px;
+    font-size: 6px;
+  }
+
+  .hb-wipe-map__tile[data-kind="mod"] {
+    font-size: 6px;
+  }
+
+  .hb-wipe-map__arrow-col {
+    height: 24px;
+  }
+
+  .hb-wipe-map__tile[data-kind="arrow"] {
+    height: 11px;
+    font-size: 5px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hb-wipe-map { transform: rotateX(48deg) rotateZ(0deg); }
+  .hb-wipe-map { transform: rotateX(34deg) rotateZ(0deg); }
 }
 
 @keyframes hb-attn-flash {

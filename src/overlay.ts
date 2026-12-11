@@ -9,20 +9,9 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 
 const CAUTION_MS = timingMs("caution-window");
 const BOOT_TIMEOUT_MS = 600;
-const MAX_BUBBLES = 6;
-const BUBBLE_IDLE_MS = 2400;
-const BUBBLE_RISE_MS = timingMs("motion-bubble-rise");
-const BUBBLE_POP_MS = timingMs("motion-fast");
-const FRESH_MS = 600;
-const BURST_WINDOW_MS = 120;
-const BURST_LIMIT = 4;
-const HELD_DEBOUNCE_MS = 150;
-const STUCK_KEY_MS = 5000;
-const STUCK_GAP_MS = 450;
 const MAP_SR_THROTTLE_MS = 5000;
 const TRAIL_THROTTLE_MS = 45;
 const TRAIL_TYPING_PAUSE_MS = 600;
-const STACK_SETTLE_MS = timingMs("motion-stack-settle");
 const MAX_TRAIL_DOTS = 12;
 const THEME_PRESS_MS = timingMs("motion-toggle-press");
 const THEME_SWEEP_MS = timingMs("motion-toggle-sweep");
@@ -59,7 +48,7 @@ function activeTheme(): "light" | "dark" {
 }
 
 // ---------- Motion Budget (max 2 decorative effects at once) ----------
-type DecorativeKind = "bubble" | "tile" | "trail" | "sweep";
+type DecorativeKind = "tile" | "trail" | "sweep";
 let activeDecorative = 0;
 
 function syncThemeTwinkle() {
@@ -170,31 +159,121 @@ async function detectPrimaryOverlay(): Promise<boolean> {
   }
 }
 
-// ---------- Wipe Map Definition (30 tiles per layout) ----------
+// ---------- Wipe Map Definition (Full 78-key realistic ANSI laptop layout) ----------
+type KeyAlign = "left" | "right";
+type KeyKind = "fn" | "mod" | "space" | "arrow" | "power";
+
 interface MapTile {
   id: string;
   label: string;
-  wide?: boolean;
-  space?: boolean;
+  sub?: string;
+  u?: number;
+  align?: KeyAlign;
+  kind?: KeyKind;
+  homing?: boolean;
+  stack?: [MapTile, MapTile];
 }
 
 function buildMapRows(platform: string): MapTile[][] {
-  const modTile: MapTile =
-    platform === "macos"
-      ? { id: "cmd", label: "⌘", wide: true }
-      : { id: "ctrl", label: "ctrl", wide: true };
+  const isMac = platform === "macos";
 
-  return [
-    ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"].map((k) => ({ id: k, label: k })),
-    ["A", "S", "D", "F", "G", "H", "J", "K", "L"].map((k) => ({ id: k, label: k })),
-    ["Z", "X", "C", "V", "B", "N", "M"].map((k) => ({ id: k, label: k })),
-    [
-      modTile,
-      { id: "space", label: "space", space: true },
-      { id: "return", label: "return", wide: true },
-      { id: "other", label: "···", wide: true },
-    ],
+  const fnRow: MapTile[] = [
+    { id: "esc", label: "esc", u: 1.5, align: "left", kind: "fn" },
+    ...Array.from({ length: 12 }, (_, i) => ({
+      id: `F${i + 1}`,
+      label: `F${i + 1}`,
+      u: 1,
+      kind: "fn" as const,
+    })),
+    isMac
+      ? { id: "power", label: "", u: 1.5, kind: "power" }
+      : { id: "del", label: "del", u: 1.5, align: "right", kind: "fn" },
   ];
+
+  const numRow: MapTile[] = [
+    { id: "`", label: "`", sub: "~" },
+    ...(
+      [
+        ["1", "!"],
+        ["2", "@"],
+        ["3", "#"],
+        ["4", "$"],
+        ["5", "%"],
+        ["6", "^"],
+        ["7", "&"],
+        ["8", "*"],
+        ["9", "("],
+        ["0", ")"],
+      ] as const
+    ).map(([main, sub]) => ({ id: main, label: main, sub })),
+    { id: "-", label: "-", sub: "_" },
+    { id: "=", label: "=", sub: "+" },
+    { id: "backspace", label: isMac ? "delete" : "backspace", u: 2, align: "right", kind: "mod" },
+  ];
+
+  const qwertyRow: MapTile[] = [
+    { id: "tab", label: "tab", u: 1.5, align: "left", kind: "mod" },
+    ..."QWERTYUIOP".split("").map((k) => ({ id: k, label: k })),
+    { id: "[", label: "[", sub: "{" },
+    { id: "]", label: "]", sub: "}" },
+    { id: "\\", label: "\\", sub: "|", u: 1.5 },
+  ];
+
+  const homeRow: MapTile[] = [
+    { id: "caps", label: "caps lock", u: 1.75, align: "left", kind: "mod" },
+    ..."ASDFGHJKL".split("").map((k) => ({ id: k, label: k, homing: k === "F" || k === "J" })),
+    { id: ";", label: ";", sub: ":" },
+    { id: "'", label: "'", sub: '"' },
+    { id: "return", label: isMac ? "return" : "enter", u: 2.25, align: "right", kind: "mod" },
+  ];
+
+  const bottomAlphaRow: MapTile[] = [
+    { id: "shift", label: "shift", u: 2.25, align: "left", kind: "mod" },
+    ..."ZXCVBNM".split("").map((k) => ({ id: k, label: k })),
+    { id: ",", label: ",", sub: "<" },
+    { id: ".", label: ".", sub: ">" },
+    { id: "/", label: "/", sub: "?" },
+    { id: "rshift", label: "shift", u: 2.75, align: "right", kind: "mod" },
+  ];
+
+  const arrowStack: MapTile = {
+    id: "arrows-ud",
+    label: "",
+    u: 1,
+    kind: "arrow",
+    stack: [
+      { id: "up", label: "▲", kind: "arrow" },
+      { id: "down", label: "▼", kind: "arrow" },
+    ],
+  };
+
+  const bottomRow: MapTile[] = isMac
+    ? [
+        { id: "fn", label: "fn", u: 1, align: "left", kind: "mod" },
+        { id: "ctrl", label: "control", sub: "⌃", u: 1, align: "left", kind: "mod" },
+        { id: "alt", label: "option", sub: "⌥", u: 1, align: "left", kind: "mod" },
+        { id: "cmd", label: "command", sub: "⌘", u: 1.25, align: "right", kind: "mod" },
+        { id: "space", label: "", u: 5.5, kind: "space" },
+        { id: "rcmd", label: "command", sub: "⌘", u: 1.25, align: "left", kind: "mod" },
+        { id: "ralt", label: "option", sub: "⌥", u: 1, align: "left", kind: "mod" },
+        { id: "left", label: "◀", u: 1, kind: "arrow" },
+        arrowStack,
+        { id: "right", label: "▶", u: 1, kind: "arrow" },
+      ]
+    : [
+        { id: "ctrl", label: "ctrl", u: 1.25, align: "left", kind: "mod" },
+        { id: "meta", label: platform === "windows" ? "⊞" : "super", u: 1, align: "left", kind: "mod" },
+        { id: "alt", label: "alt", u: 1.25, align: "left", kind: "mod" },
+        { id: "space", label: "", u: 5.5, kind: "space" },
+        { id: "ralt", label: "alt", u: 1, align: "left", kind: "mod" },
+        { id: "fn", label: "fn", u: 1, align: "left", kind: "mod" },
+        { id: "rctrl", label: "ctrl", u: 1, align: "right", kind: "mod" },
+        { id: "left", label: "◀", u: 1, kind: "arrow" },
+        arrowStack,
+        { id: "right", label: "▶", u: 1, kind: "arrow" },
+      ];
+
+  return [fnRow, numRow, qwertyRow, homeRow, bottomAlphaRow, bottomRow];
 }
 
 const FRIENDLY_LABELS: Record<string, string> = {
@@ -208,32 +287,105 @@ const FRIENDLY_LABELS: Record<string, string> = {
   ctrl: "ctrl",
   control: "ctrl",
   alt: "alt",
+  option: "alt",
   meta: "⌘",
+  command: "⌘",
+  cmd: "⌘",
   "⌘": "⌘",
   "⊞": "⊞",
+  win: "⊞",
+  super: "⊞",
   "⌫": "⌫",
   backspace: "⌫",
+  del: "del",
+  delete: "del",
   tab: "tab",
   esc: "esc",
   escape: "esc",
+  caps: "caps",
+  capslock: "caps",
+  "caps lock": "caps",
+  fn: "fn",
+  arrowleft: "◀",
+  left: "◀",
+  "◀": "◀",
+  arrowup: "▲",
+  up: "▲",
+  "▲": "▲",
+  arrowdown: "▼",
+  down: "▼",
+  "▼": "▼",
+  arrowright: "▶",
+  right: "▶",
+  "▶": "▶",
 };
 
-function normalizeKey(raw: string): { display: string; tileId: string; isModifier: boolean } {
-  const lower = raw.trim().toLowerCase();
-  const display = FRIENDLY_LABELS[lower] ?? (raw === " " ? "space" : raw);
-  const upper = raw.toUpperCase();
-  if (/^[A-Z]$/.test(upper)) return { display: upper, tileId: upper, isModifier: false };
-  if (display === "space") return { display: "space", tileId: "space", isModifier: false };
-  if (display === "return") return { display: "return", tileId: "return", isModifier: false };
-  if (display === "⌘") return { display: "⌘", tileId: "cmd", isModifier: true };
-  if (display === "ctrl") return { display: "ctrl", tileId: "ctrl", isModifier: true };
-  const isModifier = ["shift", "alt", "⊞"].includes(display);
-  return { display, tileId: "other", isModifier };
+const SYMBOL_TILE_IDS: Record<string, string> = {
+  "`": "`",
+  "~": "`",
+  "!": "1",
+  "@": "2",
+  "#": "3",
+  $: "4",
+  "%": "5",
+  "^": "6",
+  "&": "7",
+  "*": "8",
+  "(": "9",
+  ")": "0",
+  "-": "-",
+  _: "-",
+  "=": "=",
+  "+": "=",
+  "[": "[",
+  "{": "[",
+  "]": "]",
+  "}": "]",
+  "\\": "\\",
+  "|": "\\",
+  ";": ";",
+  ":": ";",
+  "'": "'",
+  '"': "'",
+  ",": ",",
+  "<": ",",
+  ".": ".",
+  ">": ".",
+  "/": "/",
+  "?": "/",
+};
+
+function resolveTileId(raw: string): string {
+  const trimmed = raw.trim();
+  const lower = trimmed.toLowerCase();
+  const display = FRIENDLY_LABELS[lower] ?? (raw === " " ? "space" : trimmed || raw);
+  const upper = trimmed.toUpperCase();
+  if (/^[A-Z0-9]$/.test(upper)) return upper;
+  if (/^F([1-9]|1[0-2])$/.test(upper)) return upper;
+  if (SYMBOL_TILE_IDS[trimmed]) return SYMBOL_TILE_IDS[trimmed];
+  if (display === "space") return "space";
+  if (display === "return") return "return";
+  if (display === "⌫") return "backspace";
+  if (display === "del") return "del";
+  if (display === "esc") return "esc";
+  if (display === "tab") return "tab";
+  if (display === "caps") return "caps";
+  if (display === "◀") return "left";
+  if (display === "▲") return "up";
+  if (display === "▼") return "down";
+  if (display === "▶") return "right";
+  if (display === "⌘") return tileElements.has("cmd") ? "cmd" : "meta";
+  if (display === "ctrl") return "ctrl";
+  if (display === "shift") return "shift";
+  if (display === "alt") return "alt";
+  if (display === "⊞") return "meta";
+  if (display === "fn") return "fn";
+  return "other";
 }
 
 // ---------- State ----------
 let isPrimary = true;
-let totalMapTiles = 30;
+let totalMapTiles = 78;
 let mapBuilt = false;
 let mapCompletePlayed = false;
 let lastAnnounced = 0;
@@ -244,208 +396,57 @@ let inCaution = false;
 let unlocking = false;
 let bootFailed = false;
 
-type ProgressMode = "timed" | "never";
-const progressEl = $("progress");
-const progressFrameEl = $("progress-frame");
-const progressSlotsEl = $("progress-slots");
-const progressIncomingEl = $("progress-incoming");
-const compactProgressQuery = window.matchMedia("(max-width: 319px)");
-let progressSlotCount = 0;
-let progressBlocks: HTMLElement[] = [];
-let progressSlots: HTMLElement[] = [];
-let progressMode: ProgressMode | null = null;
-let progressTotalMs: number | null = null;
-let progressLastLeft: number | null = null;
-let incomingTilt = 0;
-let lastTiltAt = 0;
-
-function ensureProgressSlots() {
-  const nextCount = compactProgressQuery.matches ? 6 : 10;
-  if (progressSlotCount === nextCount && progressBlocks.length === nextCount) return;
-
-  progressSlotCount = nextCount;
-  progressBlocks = [];
-  progressSlots = [];
-  progressSlotsEl.replaceChildren();
-  progressSlotsEl.style.setProperty("--progress-slot-count", String(nextCount));
-
-  for (let i = 0; i < nextCount; i += 1) {
-    const slot = document.createElement("span");
-    slot.className = "hb-progress-stack__slot";
-    slot.dataset.index = String(i);
-    const block = document.createElement("span");
-    block.className = "hb-key hb-progress-stack__block";
-    block.dataset.filled = "false";
-    block.setAttribute("aria-hidden", "true");
-    slot.append(block);
-    progressSlotsEl.append(slot);
-    progressSlots.push(slot);
-    progressBlocks.push(block);
-  }
-}
-
-function resetProgressBlocks(filled = false) {
-  progressBlocks.forEach((block) => {
-    block.dataset.filled = filled ? "true" : "false";
-    block.dataset.settling = "false";
-    block.dataset.ripple = "false";
-    block.style.removeProperty("--stack-ripple-delay");
-    block.style.removeProperty("transform");
-    block.style.removeProperty("opacity");
-  });
-  progressSlots.forEach((slot) => {
-    if (filled) slot.dataset.filled = "true";
-    else slot.removeAttribute("data-filled");
-  });
-}
-
-function fillProgressBlock(logicalIndex: number, settle: boolean) {
-  const physicalIndex = progressSlotCount - 1 - logicalIndex;
-  const block = progressBlocks[physicalIndex];
-  const slot = progressSlots[physicalIndex];
-  if (!block || !slot || block.dataset.filled === "true") return;
-
-  block.dataset.filled = "true";
-  slot.dataset.filled = "true";
-  block.style.removeProperty("transform");
-  block.style.removeProperty("opacity");
-  if (settle && !reducedMotion.matches) {
-    block.dataset.settling = "true";
-    window.setTimeout(() => {
-      block.dataset.settling = "false";
-    }, STACK_SETTLE_MS);
-  }
-}
-
-function fillProgressBlocks(count: number, settleLast = false) {
-  for (let i = 0; i < progressSlotCount; i += 1) {
-    if (i < count) {
-      fillProgressBlock(i, settleLast && i === count - 1);
-    } else {
-      const physicalIndex = progressSlotCount - 1 - i;
-      const block = progressBlocks[physicalIndex];
-      const slot = progressSlots[physicalIndex];
-      if (block && slot) {
-        block.dataset.filled = "false";
-        block.dataset.settling = "false";
-        block.dataset.ripple = "false";
-        block.style.removeProperty("transform");
-        block.style.removeProperty("opacity");
-        slot.removeAttribute("data-filled");
-      }
-    }
-  }
-}
-
-function renderTimedExit(left: number, totalMs: number) {
-  const ratio = totalMs > 0 ? Math.max(0, Math.min(1, left / totalMs)) : 0;
-  $("bar").style.transform = `scaleX(${ratio.toFixed(4)})`;
-
-  const exactRemaining = ratio * progressSlotCount;
-  const activeIndex = exactRemaining >= progressSlotCount ? -1 : Math.floor(exactRemaining);
-  const slotDuration = progressSlotCount > 0 ? totalMs / progressSlotCount : totalMs;
-  const fadeWindowMs = Math.min(1500, slotDuration * 0.45);
-  const slotRemainingMs = activeIndex >= 0 ? (exactRemaining - activeIndex) * slotDuration : 0;
-  const exitProgress =
-    activeIndex >= 0 && fadeWindowMs > 0 && slotRemainingMs <= fadeWindowMs
-      ? Math.max(0, Math.min(1, 1 - slotRemainingMs / fadeWindowMs))
-      : 0;
-
-  for (let i = 0; i < progressSlotCount; i += 1) {
-    const block = progressBlocks[i];
-    const slot = progressSlots[i];
-    if (!block || !slot) continue;
-
-    if (left <= 0 || (activeIndex >= 0 && i > activeIndex)) {
-      block.dataset.filled = "false";
-      slot.removeAttribute("data-filled");
-      block.style.removeProperty("transform");
-      block.style.removeProperty("opacity");
-    } else if (i === activeIndex && exitProgress > 0) {
-      block.dataset.filled = "true";
-      slot.dataset.filled = "true";
-      if (reducedMotion.matches) {
-        block.style.removeProperty("transform");
-      } else {
-        const lift = -14 * exitProgress;
-        const scale = 1 - 0.08 * exitProgress;
-        const tilt = incomingTilt * exitProgress;
-        block.style.transform = `translateY(${lift.toFixed(2)}px) scale(${scale.toFixed(3)}) rotate(${tilt.toFixed(2)}deg)`;
-      }
-      block.style.opacity = Math.max(0, 1 - exitProgress).toFixed(3);
-    } else {
-      block.dataset.filled = "true";
-      slot.dataset.filled = "true";
-      block.style.removeProperty("transform");
-      block.style.removeProperty("opacity");
-    }
-  }
-}
-
-function syncTimedProgress(left: number, totalMs: number) {
-  ensureProgressSlots();
-  if (progressMode !== "timed" || progressTotalMs !== totalMs) {
-    resetProgressBlocks(true);
-    progressMode = "timed";
-    progressTotalMs = totalMs;
-    progressIncomingEl.dataset.never = "false";
-    progressIncomingEl.style.animation = "none";
-  }
-
-  progressLastLeft = left;
-  progressIncomingEl.hidden = true;
-  renderTimedExit(left, totalMs);
-}
-
-function syncNeverProgress(keyCount: number) {
-  ensureProgressSlots();
-  if (progressMode !== "never" || progressTotalMs !== null) {
-    resetProgressBlocks(false);
-    progressMode = "never";
-    progressTotalMs = null;
-    progressIncomingEl.dataset.never = "true";
-    progressIncomingEl.style.animation = "";
-    progressIncomingEl.style.opacity = "1";
-    progressIncomingEl.style.removeProperty("transform");
-  }
-
-  const blockCount = Math.floor(keyCount / 10) % (progressSlotCount + 1);
-  fillProgressBlocks(blockCount);
-  progressIncomingEl.hidden = false;
-}
-
-function updateIncomingTilt(e: PointerEvent) {
-  if (reducedMotion.matches || progressEl.hidden || progressMode !== "timed") return;
-  const now = performance.now();
-  if (now - lastTiltAt < TRAIL_THROTTLE_MS) return;
-  lastTiltAt = now;
-
-  const rect = progressFrameEl.getBoundingClientRect();
-  const dx = Math.max(rect.left - e.clientX, 0, e.clientX - rect.right);
-  const dy = Math.max(rect.top - e.clientY, 0, e.clientY - rect.bottom);
-  if (Math.hypot(dx, dy) > 80) {
-    incomingTilt = 0;
-  } else {
-    const offset = Math.max(-1, Math.min(1, (e.clientY - (rect.top + rect.height / 2)) / 80));
-    incomingTilt = offset * 6;
-  }
-  if (progressLastLeft !== null && progressTotalMs !== null) {
-    renderTimedExit(progressLastLeft, progressTotalMs);
-  }
-}
-
-compactProgressQuery.addEventListener("change", () => {
-  if (progressMode === "timed" && progressTotalMs !== null) {
-    ensureProgressSlots();
-    syncTimedProgress(progressLastLeft ?? progressTotalMs, progressTotalMs);
-  } else if (progressMode === "never") {
-    ensureProgressSlots();
-    syncNeverProgress(lastKeyCount);
-  }
-});
-
 const wipedTiles = new Set<string>();
 const tileElements = new Map<string, HTMLElement>();
+let spaceFillEl: HTMLElement | null = null;
+
+function setSpaceProgress(ratio: number) {
+  if (!spaceFillEl) return;
+  const clamped = Math.max(0, Math.min(1, ratio));
+  spaceFillEl.style.transform = `scaleX(${clamped.toFixed(4)})`;
+}
+
+function createMapTile(tile: MapTile): HTMLElement {
+  const el = document.createElement("span");
+  el.className = "hb-key hb-wipe-map__tile";
+  el.style.setProperty("--key-u", String(tile.u ?? 1));
+  el.dataset.tileId = tile.id;
+  if (tile.kind) el.dataset.kind = tile.kind;
+  if (tile.align) el.dataset.align = tile.align;
+  if (tile.homing) el.dataset.homing = "true";
+  if (tile.sub) el.dataset.dual = "true";
+
+  if (tile.kind === "space") {
+    const fill = document.createElement("span");
+    fill.className = "hb-wipe-map__space-fill";
+    fill.setAttribute("aria-hidden", "true");
+    el.append(fill);
+    spaceFillEl = fill;
+  } else if (settings.showKeys) {
+    if (tile.kind === "power") {
+      const ring = document.createElement("span");
+      ring.className = "hb-wipe-map__touch-ring";
+      ring.setAttribute("aria-hidden", "true");
+      el.append(ring);
+    } else {
+      if (tile.sub) {
+        const sub = document.createElement("span");
+        sub.className = "hb-wipe-map__sub";
+        sub.textContent = tile.sub;
+        el.append(sub);
+      }
+      if (tile.label) {
+        const main = document.createElement("span");
+        main.className = "hb-wipe-map__main";
+        main.textContent = tile.label;
+        el.append(main);
+      }
+    }
+  }
+
+  tileElements.set(tile.id, el);
+  return el;
+}
 
 function initWipeMap(platform: string) {
   if (mapBuilt) return;
@@ -453,24 +454,34 @@ function initWipeMap(platform: string) {
   const mapEl = $("wipe-map");
   mapEl.dataset.labels = settings.showKeys ? "true" : "false";
   const rows = buildMapRows(platform);
-  totalMapTiles = rows.reduce((sum, r) => sum + r.length, 0);
+  totalMapTiles = rows.reduce((sum, r) => sum + r.reduce((s, t) => s + (t.stack ? t.stack.length : 1), 0), 0);
 
   mapEl.replaceChildren();
   tileElements.clear();
+  spaceFillEl = null;
+
+  const wellEl = document.createElement("div");
+  wellEl.className = "hb-wipe-map__well";
 
   for (const row of rows) {
     const rowEl = document.createElement("div");
     rowEl.className = "hb-wipe-map__row";
     for (const tile of row) {
-      const el = document.createElement("span");
-      el.className = `hb-key hb-wipe-map__tile${tile.space ? " hb-key--space" : tile.wide ? " hb-key--wide" : ""}`;
-      el.dataset.tileId = tile.id;
-      el.textContent = settings.showKeys ? tile.label : "";
-      rowEl.append(el);
-      tileElements.set(tile.id, el);
+      if (tile.stack) {
+        const colEl = document.createElement("div");
+        colEl.className = "hb-wipe-map__arrow-col";
+        colEl.style.setProperty("--key-u", String(tile.u ?? 1));
+        for (const subTile of tile.stack) {
+          colEl.append(createMapTile(subTile));
+        }
+        rowEl.append(colEl);
+      } else {
+        rowEl.append(createMapTile(tile));
+      }
     }
-    mapEl.append(rowEl);
+    wellEl.append(rowEl);
   }
+  mapEl.append(wellEl);
   updateWipeCounter();
 }
 
@@ -485,79 +496,21 @@ function updateWipeCounter() {
   }
 }
 
-// ---------- Bubble Pop + Key Handling ----------
-const bubblesEl = $("bubbles");
-let clearBubblesTimer: number | undefined;
-const recentArrivals: number[] = [];
-const lastBubbleByKey = new Map<string, number>();
-
-let stuckKey = "";
-let stuckSince = 0;
-let stuckLastAt = 0;
-let stuckActive = false;
-
-function removeBubble(bubble: HTMLElement) {
-  if (!bubble.isConnected || bubble.dataset.popping === "true") return;
-  bubble.dataset.popping = "true";
-  if (reducedMotion.matches) {
-    bubble.remove();
-    return;
-  }
-  window.setTimeout(() => bubble.remove(), BUBBLE_POP_MS);
-}
-
-function spawnBubble(display: string, tileId: string, isModifier: boolean) {
-  if (!settings.showKeys || !isPrimary) return;
-  if (!acquireDecorative("bubble", BUBBLE_SPAWN_GUARD())) return;
-
-  const bubble = document.createElement("span");
-  bubble.className = "hb-bubble";
-  const cap = document.createElement("span");
-  const isWide = display === "space" || display.length > 1 || isModifier;
-  cap.className = `hb-key hb-key--swallowed hb-key--fresh${display === "space" ? " hb-key--space" : isWide ? " hb-key--wide" : ""}`;
-  cap.textContent = display;
-  bubble.append(cap);
-
-  // Align bubble above matching Wipe Map tile when visible.
-  const tileEl = tileElements.get(tileId);
-  const stripRect = bubblesEl.getBoundingClientRect();
-  if (tileEl && stripRect.width > 0 && tileEl.offsetParent !== null) {
-    const tileRect = tileEl.getBoundingClientRect();
-    const relX = tileRect.left + tileRect.width / 2 - stripRect.left;
-    const clampedX = Math.max(40, Math.min(stripRect.width - 40, relX));
-    bubble.style.left = `${clampedX}px`;
-  } else {
-    bubble.style.left = "50%";
-  }
-
-  bubblesEl.append(bubble);
-  while (bubblesEl.children.length > MAX_BUBBLES) {
-    const oldest = bubblesEl.firstElementChild as HTMLElement | null;
-    if (!oldest) break;
-    oldest.remove();
-  }
-
-  window.setTimeout(() => cap.classList.remove("hb-key--fresh"), FRESH_MS);
-  window.setTimeout(() => removeBubble(bubble), BUBBLE_RISE_MS);
-}
-
-function BUBBLE_SPAWN_GUARD(): number {
-  return timingMs("motion-bubble-spawn");
-}
-
-function scheduleBubbleClear() {
-  window.clearTimeout(clearBubblesTimer);
-  clearBubblesTimer = window.setTimeout(() => {
-    for (const child of Array.from(bubblesEl.children) as HTMLElement[]) {
-      removeBubble(child);
-    }
-  }, BUBBLE_IDLE_MS);
-}
-
+// ---------- Key Handling ----------
 function lightMapTile(tileId: string) {
   if (!isPrimary) return;
-  const tile = tileElements.get(tileId) ?? tileElements.get("other");
-  if (!tile) return;
+  const tile = tileElements.get(tileId);
+  const stage = $("wipe-stage");
+
+  if (!tile) {
+    if (acquireDecorative("tile", timingMs("motion-stage"))) {
+      stage.dataset.pulse = "true";
+      window.setTimeout(() => {
+        stage.dataset.pulse = "false";
+      }, timingMs("motion-stage"));
+    }
+    return;
+  }
 
   const firstLit = !wipedTiles.has(tileId);
   if (firstLit) {
@@ -568,7 +521,6 @@ function lightMapTile(tileId: string) {
 
   if (acquireDecorative("tile", timingMs("motion-reset"))) {
     tile.dataset.pressing = "true";
-    const stage = $("wipe-stage");
     stage.dataset.pulse = "true";
     window.setTimeout(() => {
       tile.dataset.pressing = "false";
@@ -584,67 +536,11 @@ function lightMapTile(tileId: string) {
   }
 }
 
-let burstBatch: { display: string; tileId: string; isModifier: boolean }[] = [];
-let burstTimer: number | undefined;
-
-function flushBurst() {
-  burstTimer = undefined;
-  if (!burstBatch.length) return;
-  const tail = burstBatch.slice(-2);
-  burstBatch = [];
-  for (const item of tail) {
-    spawnBubble(item.display, item.tileId, item.isModifier);
-  }
-}
-
 function onKeySwallowed(rawLabel: string) {
-  const now = Date.now();
-  lastSwallowedAt = now;
+  lastSwallowedAt = Date.now();
   lastKeyCount += 1;
-  if (progressMode === "never" && !progressEl.hidden) syncNeverProgress(lastKeyCount);
   pauseThemeTwinkleForTyping();
-
-  const { display, tileId, isModifier } = normalizeKey(rawLabel);
-
-  // Stuck key detection (> 5 s continuous repeat of the same key)
-  if (rawLabel === stuckKey && now - stuckLastAt <= STUCK_GAP_MS) {
-    stuckLastAt = now;
-    if (!stuckActive && now - stuckSince >= STUCK_KEY_MS) {
-      stuckActive = true;
-    }
-  } else {
-    stuckKey = rawLabel;
-    stuckSince = now;
-    stuckLastAt = now;
-    stuckActive = false;
-  }
-
-  // Always light map tile and keep counter accurate.
-  lightMapTile(tileId);
-  scheduleBubbleClear();
-
-  if (stuckActive) return;
-
-  // Held-key debounce (same key within 150 ms does not spawn duplicate bubbles).
-  const prevKeyAt = lastBubbleByKey.get(rawLabel) ?? 0;
-  if (now - prevKeyAt < HELD_DEBOUNCE_MS) return;
-  lastBubbleByKey.set(rawLabel, now);
-
-  // Burst batching (> 4 keys within 120 ms spawns only the 2 most recent bubbles).
-  while (recentArrivals.length && now - recentArrivals[0] > BURST_WINDOW_MS) {
-    recentArrivals.shift();
-  }
-  recentArrivals.push(now);
-
-  if (recentArrivals.length > BURST_LIMIT) {
-    burstBatch.push({ display, tileId, isModifier });
-    if (burstTimer === undefined) {
-      burstTimer = window.setTimeout(flushBurst, BURST_WINDOW_MS);
-    }
-  } else {
-    spawnBubble(display, tileId, isModifier);
-  }
-
+  lightMapTile(resolveTileId(rawLabel));
 }
 
 // ---------- Suds Trail ----------
@@ -653,7 +549,6 @@ let lastTrailAt = 0;
 
 window.addEventListener("pointermove", (e) => {
   if (!isPrimary || unlocking || reducedMotion.matches) return;
-  updateIncomingTilt(e);
   const now = Date.now();
   if (now - lastSwallowedAt < TRAIL_TYPING_PAUSE_MS) return;
   if (now - lastTrailAt < TRAIL_THROTTLE_MS) return;
@@ -679,7 +574,6 @@ function showError(message: string) {
   $("forever").hidden = true;
   $("arming").hidden = true;
   $("play").hidden = true;
-  $("progress").hidden = true;
   $("error-text").textContent = message;
   $("overlay-error").hidden = false;
 }
@@ -718,15 +612,15 @@ function renderState(s: LockState) {
   if (bootFailed) return;
 
   if (s.phase === "idle") {
-    $("progress").hidden = true;
+    setSpaceProgress(0);
     if (!inTauri) location.href = "index.html";
     return;
   }
 
   if (s.phase === "arming") {
+    setSpaceProgress(0);
     $("arming").hidden = false;
     $("countdown").hidden = true;
-    $("progress").hidden = true;
     $("forever").hidden = true;
     $("play").hidden = true;
     const secs = Math.max(1, Math.ceil((s.armingMsLeft ?? 0) / 1000));
@@ -738,8 +632,6 @@ function renderState(s: LockState) {
   $("arming").hidden = true;
   $("play").hidden = !isPrimary;
   $("wipe-map-wrap").hidden = !isPrimary;
-  $("bubbles").hidden = !settings.showKeys || !isPrimary;
-  $("progress").hidden = false;
 
   lastKeyCount = Math.max(lastKeyCount, s.keysIgnored);
 
@@ -750,10 +642,7 @@ function renderState(s: LockState) {
   if (!timed) {
     inCaution = false;
     $("overlay").dataset.caution = "false";
-    $("progress").dataset.mode = "never";
-    $("progress").dataset.caution = "false";
-    $("bar").style.transform = "scaleX(0)";
-    syncNeverProgress(lastKeyCount);
+    setSpaceProgress(0);
     const fc = $("forever-count");
     fc.hidden = false;
     fc.textContent = lastKeyCount === 1 ? "1 key ignored" : `${lastKeyCount} keys ignored`;
@@ -764,12 +653,9 @@ function renderState(s: LockState) {
   inCaution = left <= CAUTION_MS;
   $("overlay").dataset.caution = String(inCaution);
   $("countdown").classList.toggle("hb-overlay__timer--caution", inCaution);
-  $("progress").dataset.mode = "timed";
-  $("progress").dataset.caution = String(inCaution);
 
   $("time").textContent = formatClock(left);
-  $("bar").style.transform = `scaleX(${Math.max(0, Math.min(1, left / s.totalMs!))})`;
-  syncTimedProgress(left, s.totalMs!);
+  setSpaceProgress(s.totalMs! > 0 ? (s.totalMs! - left) / s.totalMs! : 1);
 
   // Screen readers: every 10 s, every second in the caution window.
   const step = inCaution ? 1000 : 10_000;
