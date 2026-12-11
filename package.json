@@ -1,7 +1,7 @@
 {
   "name": "hushboard",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Lock the keyboard while you clean it. macOS, Windows and Linux.",
   "license": "MIT",
   "repository": {

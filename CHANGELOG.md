@@ -4,6 +4,18 @@ All notable changes to Hushboard are recorded here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-12
+
+### Changed
+
+- A new lock screen. It shows a keyboard, and each key lights up once you have wiped it. The space bar fills up as the timer runs down.
+- Pressing and holding Hold to unlock now shows how long to hold and the keys that unlock it.
+- A switch at the top of the lock screen turns it dark or light, so you can see smudges and dust more easily.
+
+### Fixed
+
+- If the lock screen can't reach Hushboard, it now shows Retry and Force unlock buttons instead of staying blank.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added
