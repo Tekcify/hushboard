@@ -1,25 +1,78 @@
-<!-- @dsCard group="Screens" height=620 subtitle="The full-screen view while the keyboard is locked" -->
+<!-- @dsCard group="Screens" height=680 subtitle="The full-screen view while the keyboard is locked" -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>LockOverlay</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@200..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Onest:wght@400;500&display=swap">
 <style>html, body { height: 100%; }</style>
 </head>
 <body>
-<main class="hb-overlay">
+<main class="hb-overlay" data-ready="true">
+  <header class="hb-overlay__top">
+    <button class="hb-overlay__theme" type="button" aria-pressed="false">Dark screen</button>
+  </header>
+
   <div class="hb-overlay__center">
     <p class="hb-overlay__status">Keyboard locked</p>
+    <p class="hb-overlay__reassure">Key presses are ignored · Your mouse and trackpad still work</p>
+
     <div class="hb-overlay__timer" role="timer" aria-label="1 minute 42 seconds left">
       <span class="hb-overlay__time">1:42</span>
       <span class="hb-overlay__bar" aria-hidden="true"><span style="transform:scaleX(0.85)"></span></span>
     </div>
-    <div class="hb-keys hb-overlay__keys" aria-label="Last keys ignored">
-      <span class="hb-key">J</span>
-      <span class="hb-key">K</span>
-      <span class="hb-key">⏎</span>
-      <span class="hb-key hb-key--fresh">L</span>
-    </div>
+
+    <section class="hb-overlay__play" aria-label="Ignored key activity">
+      <div class="hb-overlay__bubbles" aria-hidden="true">
+        <span class="hb-bubble" style="left:36%"><span class="hb-key hb-key--swallowed">H</span></span>
+        <span class="hb-bubble" style="left:54%"><span class="hb-key hb-key--swallowed">U</span></span>
+        <span class="hb-bubble" style="left:44%"><span class="hb-key hb-key--swallowed hb-key--fresh">G</span></span>
+      </div>
+      <div class="hb-overlay__map-wrap" aria-hidden="true">
+        <div class="hb-wipe-map">
+          <div class="hb-wipe-map__row">
+            <span class="hb-key hb-wipe-map__tile">Q</span>
+            <span class="hb-key hb-wipe-map__tile">W</span>
+            <span class="hb-key hb-wipe-map__tile">E</span>
+            <span class="hb-key hb-wipe-map__tile">R</span>
+            <span class="hb-key hb-wipe-map__tile">T</span>
+            <span class="hb-key hb-wipe-map__tile">Y</span>
+            <span class="hb-key hb-wipe-map__tile" data-wiped="true">U</span>
+            <span class="hb-key hb-wipe-map__tile">I</span>
+            <span class="hb-key hb-wipe-map__tile">O</span>
+            <span class="hb-key hb-wipe-map__tile">P</span>
+          </div>
+          <div class="hb-wipe-map__row">
+            <span class="hb-key hb-wipe-map__tile">A</span>
+            <span class="hb-key hb-wipe-map__tile">S</span>
+            <span class="hb-key hb-wipe-map__tile">D</span>
+            <span class="hb-key hb-wipe-map__tile">F</span>
+            <span class="hb-key hb-wipe-map__tile" data-wiped="true">G</span>
+            <span class="hb-key hb-wipe-map__tile" data-wiped="true">H</span>
+            <span class="hb-key hb-wipe-map__tile">J</span>
+            <span class="hb-key hb-wipe-map__tile">K</span>
+            <span class="hb-key hb-wipe-map__tile">L</span>
+          </div>
+          <div class="hb-wipe-map__row">
+            <span class="hb-key hb-wipe-map__tile">Z</span>
+            <span class="hb-key hb-wipe-map__tile">X</span>
+            <span class="hb-key hb-wipe-map__tile">C</span>
+            <span class="hb-key hb-wipe-map__tile">V</span>
+            <span class="hb-key hb-wipe-map__tile">B</span>
+            <span class="hb-key hb-wipe-map__tile">N</span>
+            <span class="hb-key hb-wipe-map__tile">M</span>
+          </div>
+          <div class="hb-wipe-map__row">
+            <span class="hb-key hb-key--wide hb-wipe-map__tile">⌘</span>
+            <span class="hb-key hb-key--space hb-wipe-map__tile">space</span>
+            <span class="hb-key hb-key--wide hb-wipe-map__tile">return</span>
+            <span class="hb-key hb-key--wide hb-wipe-map__tile">···</span>
+          </div>
+        </div>
+        <p class="hb-wipe-map__meta">3 / 30 keys wiped</p>
+      </div>
+      <p class="hb-overlay__caption">Got it. That one's ignored.</p>
+    </section>
   </div>
+
   <div class="hb-overlay__exit">
     <button class="hb-hold hb-overlay__hold" type="button" aria-describedby="ov-hint">
       Hold to unlock

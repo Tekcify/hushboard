@@ -6,27 +6,88 @@
     <title>Hushboard: keyboard locked</title>
   </head>
   <body>
-    <main class="hb-overlay">
+    <main class="hb-overlay" id="overlay" data-ready="false">
+      <div class="hb-overlay__backdrop" aria-hidden="true">
+        <span class="hb-overlay__mote hb-overlay__mote--1"></span>
+        <span class="hb-overlay__mote hb-overlay__mote--2"></span>
+        <span class="hb-overlay__mote hb-overlay__mote--3"></span>
+        <span class="hb-overlay__mote hb-overlay__mote--4"></span>
+        <span class="hb-overlay__mote hb-overlay__mote--5"></span>
+      </div>
+      <div class="hb-overlay__suds" id="suds-trail" aria-hidden="true"></div>
+
+      <header class="hb-overlay__top">
+        <button
+          class="hb-overlay__theme"
+          id="theme-toggle"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          aria-label="Dark screen"
+        >
+          <span class="track" aria-hidden="true">
+            <span class="scene">
+              <span class="scene--light" id="theme-scene-light"></span>
+              <span class="scene--dark" id="theme-scene-dark"></span>
+              <span class="scene__sweep"></span>
+            </span>
+            <span class="knob" id="theme-knob">
+              <span class="knob__press" id="theme-knob-press">
+                <span class="sun" id="theme-sun"></span>
+                <span class="moon" id="theme-moon"></span>
+              </span>
+            </span>
+          </span>
+        </button>
+      </header>
+
       <div class="hb-overlay__center">
-        <p class="hb-overlay__status" aria-live="polite">Keyboard locked</p>
-
-        <div class="hb-overlay__timer" id="countdown" role="timer" aria-label="Time left">
-          <span class="hb-overlay__time" id="time">–:––</span>
-          <span class="hb-overlay__bar" aria-hidden="true"><span id="bar"></span></span>
+        <div class="hb-overlay__arming" id="arming" hidden>
+          <span class="hb-overlay__arming-title">Locking soon…</span>
+          <span class="hb-overlay__arming-count" id="arming-count">3 s</span>
         </div>
-        <p class="hb-overlay__forever" id="forever" hidden>Unlock when you're done</p>
 
-        <div class="hb-keys hb-overlay__keys" id="keys" aria-label="Last keys ignored"></div>
+        <div class="hb-overlay__timer" id="countdown" role="timer" aria-label="Time left" hidden>
+          <span class="hb-overlay__time" id="time"></span>
+        </div>
+
+        <div class="hb-overlay__forever-wrap" id="forever" hidden>
+          <p class="hb-overlay__forever">Unlock when you're done</p>
+          <p class="hb-overlay__forever-count" id="forever-count" hidden></p>
+        </div>
+
+        <div class="hb-overlay__error" id="overlay-error" role="alert" hidden>
+          <span class="hb-overlay__error-icon" id="error-icon"></span>
+          <div class="hb-overlay__error-body">
+            <p class="hb-overlay__error-text" id="error-text">Couldn't check lock status.</p>
+            <div class="hb-row hb-overlay__error-actions">
+              <button class="hb-btn hb-btn--secondary" id="retry-btn" type="button">Retry</button>
+              <button class="hb-btn hb-btn--danger" id="force-unlock-btn" type="button">Force unlock</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="hb-overlay__play" id="play" hidden aria-label="Ignored key activity">
+          <div class="hb-overlay__map-wrap" id="wipe-map-wrap" aria-hidden="true">
+            <div class="hb-wipe-map" id="wipe-map"></div>
+            <span class="hb-wipe-map__stage" id="wipe-stage"></span>
+          </div>
+          <p class="hb-overlay__sr-only" id="map-live" aria-live="polite"></p>
+        </section>
       </div>
 
       <div class="hb-overlay__exit">
-        <button class="hb-hold hb-overlay__hold" id="hold" type="button" aria-describedby="hold-hint">
+        <button class="hb-hold hb-overlay__hold" id="hold" type="button" aria-describedby="hold-tooltip">
+          <span class="hb-hold__icon" id="hold-icon"></span>
           <span id="hold-label">Hold to unlock</span>
         </button>
-        <p class="hb-overlay__hint" id="hold-hint">
-          <span>or press</span>
-          <span class="hb-kbd" id="escape-keys"></span>
-        </p>
+        <div class="hb-overlay__hold-tooltip" id="hold-tooltip" role="tooltip" aria-hidden="true" data-visible="false">
+          <span>Keep holding with the mouse or trackpad for 1.5 s</span>
+          <span class="hb-overlay__hold-shortcut">
+            <span>or press</span>
+            <span class="hb-kbd" id="escape-keys"></span>
+          </span>
+        </div>
       </div>
     </main>
     <script type="module" src="/src/overlay.ts"></script>
